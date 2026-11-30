@@ -74,14 +74,14 @@ module.exports = {
 
             if (!ranked.length) {
                 return sock.sendMessage(jid, {
-                    text: `Found songs for "${query}", but none currently has a playable preview. Try another spelling or include the artist.`
+                    text: `Found songs for "${query}", but none currently has a playable preview. Try another spelling or include the artist.\\n\\n${formatResults(tracks)}`
                 });
             }
 
             const best = ranked[0];
             const runnerUp = ranked[1];
             const confident = best.score >= MIN_CONFIDENCE &&
-                (!runnerUp || best.score - runnerUp.score >= 0.06 || best.score >= 0.95);
+                (!runnerUp || best.score - runnerUp.score >= 0.06 || best.score === 1.0);
 
             if (!confident) {
                 return sock.sendMessage(jid, {
