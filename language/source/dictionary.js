@@ -64,7 +64,6 @@ module.exports = {
   "online": "Enable or disable always online",
   "owner": "Show bot owner",
   "ping": "Check bot response speed",
-  "play": "Search and download audio from SoundCloud",
   "pp": "Change profile picture",
   "prefix": "Change bot prefix",
   "private": "Only owner and sudo can use the bot",
