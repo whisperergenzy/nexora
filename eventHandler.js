@@ -42,4 +42,4 @@ async function runEvents(trigger, ...args) {
     }
 }
 
-module.exports = { loadEvents, runEvents };
+module.exports = { loadEvents, runEvents, events };
