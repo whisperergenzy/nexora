@@ -1,8 +1,4 @@
 const axios = require("axios");
-const fs = require("fs");
-const os = require("os");
-const path = require("path");
-
 const MIN_CONFIDENCE = 0.72;
 
 function normalize(value = "") {
@@ -58,7 +54,6 @@ module.exports = {
             return sock.sendMessage(jid, { text: "Usage: .music <song title and artist>" });
         }
 
-        let tempFile;
         try {
             await sock.sendMessage(jid, { text: `🔎 Searching music: ${query}` });
             const { data } = await axios.get("https://api.deezer.com/search", {
@@ -110,24 +105,20 @@ module.exports = {
                 throw new Error("Preview source did not return an audio file.");
             }
 
-            tempFile = path.join(os.tmpdir(), `nexora-music-${Date.now()}-${Math.random().toString(16).slice(2)}.mp3`);
-            fs.writeFileSync(tempFile, audio);
             await sock.sendMessage(jid, {
-                audio: fs.readFileSync(tempFile),
+                audio,
                 mimetype: "audio/mpeg",
                 ptt: false,
-                fileName: `${track.title}.mp3`,
-                caption: `🎵 ${track.title} — ${track.artist.name}\n💿 ${track.album?.title || "Album unavailable"}\n⏱️ Preview (up to 30 seconds)\n🔗 ${track.link}`
+                fileName: `${track.title}.mp3`
+            });
+            await sock.sendMessage(jid, {
+                text: `🎵 ${track.title} — ${track.artist.name}\n💿 ${track.album?.title || "Album unavailable"}\n⏱️ Preview (up to 30 seconds)\n🔗 ${track.link}`
             });
         } catch (error) {
             console.error("[MUSIC SEARCH/PLAY] Error:", error.message);
             await sock.sendMessage(jid, {
                 text: "Music search or preview playback failed. The preview source may be unavailable; try a more specific artist and song title."
             });
-        } finally {
-            if (tempFile) {
-                try { fs.unlinkSync(tempFile); } catch {}
-            }
         }
     }
 };
