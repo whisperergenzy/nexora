@@ -7,7 +7,10 @@ const events = {
     "group-participants.update": []
 };
 
+let eventsLoaded = false;
+
 function loadEvents() {
+    if (eventsLoaded) return;
     Object.keys(events).forEach(trigger => { events[trigger] = []; });
     const directory = path.join(__dirname, "events");
     let files;
@@ -17,6 +20,7 @@ function loadEvents() {
         console.error("[EVENT LOADER] Directory read failed:", error.message);
         return;
     }
+    eventsLoaded = true;
     for (const file of files) {
         try {
             const event = require(path.join(directory, file));
