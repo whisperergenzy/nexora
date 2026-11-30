@@ -3,6 +3,7 @@ on:
   push:
     branches: [main, "fixes/**"]
   pull_request:
+  workflow_dispatch:
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -11,6 +12,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - run: npm install --ignore-scripts
+      - name: Generate dependency lockfile
+        run: npm install --package-lock-only --ignore-scripts
+      - name: Install from lockfile
+        run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run validate
+      - name: Upload generated lockfile
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexora-package-lock
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 7
