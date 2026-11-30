@@ -210,7 +210,6 @@ The `npm run build` command runs the same language build process.
 - **Google Translate** — translation functionality
 - **Sharp and Jimp** — image processing
 - **node-edge-tts** — text-to-speech
-- **youtube-dl-exec** — media downloading
 - **QRCode** — QR utilities
 - **Pino** — logging
 - **BTCH Downloader / TTDL** — media utilities

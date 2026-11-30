@@ -243,12 +243,6 @@ module.exports = {
   "sticker_success": "✅ *𝙎𝙚𝙣𝙩 {{count}} 𝙨𝙩𝙞𝙘𝙠𝙚𝙧(𝙨).*",
   "sticker_failed": "❌ *𝙎𝙩𝙞𝙘𝙠𝙚𝙧 𝙙𝙤𝙬𝙣𝙡𝙤𝙖𝙙 𝙛𝙖𝙞𝙡𝙚𝙙.*",
 
-  "play_missing": "❌ *𝙀𝙣𝙩𝙚𝙧 𝙖 𝙨𝙤𝙣𝙜 𝙤𝙧 𝙖𝙪𝙙𝙞𝙤 𝙣𝙖𝙢𝙚.*",
-  "play_searching": "🔎 *𝙎𝙚𝙖𝙧𝙘𝙝𝙞𝙣𝙜 𝙛𝙤𝙧 𝙖𝙪𝙙𝙞𝙤...*",
-  "play_sending": "🎵 *𝘼𝙪𝙙𝙞𝙤 𝙛𝙤𝙪𝙣𝙙! 𝙎𝙚𝙣𝙙𝙞𝙣𝙜...*",
-  "play_success": "✅ *𝘼𝙪𝙙𝙞𝙤 𝙨𝙚𝙣𝙩.*",
-  "play_failed": "❌ *𝘼𝙪𝙙𝙞𝙤 𝙣𝙤𝙩 𝙛𝙤𝙪𝙣𝙙.*",
-
   "owner.block_private_only": "❌ Private chat only.",
   "owner.block_invalid": "❌ *𝙐𝙨𝙚𝙧 𝙘𝙖𝙣𝙣𝙤𝙩 𝙗𝙚 𝙗𝙡𝙤𝙘𝙠𝙚𝙙.*",
   "owner.block_success": "🚫 *𝙐𝙨𝙚𝙧 𝙗𝙡𝙤𝙘𝙠𝙚𝙙.*",
