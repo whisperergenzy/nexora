@@ -623,11 +623,22 @@ function shutdown(signal) {
         global.sockReady = false;
     }
     if (sock?.ws && typeof sock.ws.close === "function") {
+        const forceExit = setTimeout(() => process.exit(0), 3000);
         try {
+            if (typeof sock.ws.once === "function") {
+                sock.ws.once("close", () => {
+                    clearTimeout(forceExit);
+                    process.exit(0);
+                });
+            }
             sock.ws.close();
         } catch (error) {
+            clearTimeout(forceExit);
             console.error("[SHUTDOWN] Socket close failed:", error.message);
+            process.exit(1);
         }
+    } else {
+        process.exit(0);
     }
 }
 process.once("SIGINT", () => shutdown("SIGINT"));
