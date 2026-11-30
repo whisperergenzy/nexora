@@ -1,5 +1,6 @@
 const { t } = require("../../lib/lang");
 const session = require("../../lib/session");
+const identity = require("../../lib/identity");
 
 module.exports = {
     name: "kickall",
@@ -40,6 +41,7 @@ module.exports = {
 
 session.set(jid, {
     type: "kickall",
+    initiator: identity.getSender(msg),
     members,
     expires: Date.now() + 30000
 });

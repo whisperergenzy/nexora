@@ -8,7 +8,9 @@
     "setup": "node scripts/setup.js",
     "check": "node scripts/check-dependencies.js",
     "translate": "node tools/build-language.js",
-    "build": "node tools/build-language.js"
+    "build": "node tools/build-language.js",
+    "test": "node --test",
+    "validate": "node scripts/validate-source.js"
   },
   "dependencies": {
     "@silent-tech-offc/ttdl": "^1.0.0",
@@ -21,7 +23,7 @@
     "jimp": "^1.6.1",
     "node-edge-tts": "^1.2.10",
     "openai": "^7.3.0",
-    "pino": "latest",
+    "pino": "^9.6.0",
     "qrcode": "^1.5.4",
     "sharp": "^0.35.3",
     "youtube-dl-exec": "^3.1.15"

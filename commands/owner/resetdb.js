@@ -1,6 +1,7 @@
 const session = require("../../lib/session");
 const resetdb = require("../../lib/resetdb");
 const { t } = require("../../lib/lang");
+const identity = require("../../lib/identity");
 
 module.exports = {
     name: "resetdb",
@@ -49,6 +50,7 @@ module.exports = {
 
         session.set(jid, {
             type: "resetdb",
+            initiator: identity.getSender(msg),
             file: filename,
             mode,
             expires: Date.now() + 60 * 1000

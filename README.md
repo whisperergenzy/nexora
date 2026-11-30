@@ -298,3 +298,15 @@ No license file is currently included in this repository. Its license and reuse 
 ---
 
 ✦ NEXORA — Modular. Extensible. Built for WhatsApp.
+
+
+## Quality checks
+
+Run the built-in tests and JavaScript syntax validation before publishing changes:
+
+```sh
+npm test
+npm run validate
+```
+
+The repository quality workflow runs these checks on pushes to `main` and `fixes/**`, and on pull requests. A committed npm lockfile is recommended for reproducible installs; regenerate it after dependency updates with `npm install`.

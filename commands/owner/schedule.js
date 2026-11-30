@@ -1,6 +1,7 @@
 const scheduler = require("../../lib/scheduler");
 const session = require("../../lib/session");
 const { t } = require("../../lib/lang");
+const identity = require("../../lib/identity");
 
 module.exports = {
     name: "schedule",
@@ -163,6 +164,7 @@ module.exports = {
 
         session.set(jid, {
             type: "schedule",
+            initiator: identity.getSender(msg),
             step: "jid",
             expires: Date.now() + 10 * 60 * 1000,
             data: {}

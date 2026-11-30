@@ -63,16 +63,37 @@ console.error = (...args) => {
     originalError(...args);
 };
 
+let reconnectTimer = null;
+let shuttingDown = false;
+let activeSock = null;
+let startInProgress = false;
+function clearReconnectTimer() {
+    if (!reconnectTimer) return;
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+}
+function scheduleReconnect(delay = 3000) {
+    if (shuttingDown || reconnectTimer) return;
+    reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        if (!shuttingDown && !activeSock) startBot();
+    }, delay);
+}
 async function startBot() {
+    if (shuttingDown || startInProgress || activeSock) return;
+    startInProgress = true;
+    let sock = null;
     try {
     
     const { state, saveCreds } = await useMultiFileAuthState("./session");
+        if (shuttingDown) return;
 
-        const sock = makeWASocket({
+        sock = makeWASocket({
             auth: state,
             printQRInTerminal: false,
             logger: pino({ level: "silent" })
         });
+        activeSock = sock;
         global.sock = sock;
         global.sockReady = false;
 
@@ -145,7 +166,8 @@ sock.ev.on("messages.upsert", async ({ messages, type }) => {
             const { connection, lastDisconnect } = update;
 
             if (connection === "open") {
-                if (global.sock === sock) global.sockReady = true;
+                clearReconnectTimer();
+                if (activeSock === sock && global.sock === sock) global.sockReady = true;
 
                 require("./lib/scheduler").start(sock);
                 
@@ -217,9 +239,7 @@ Made with ❤️ by
         
 
     } catch (err) {
-
-        
-
+        console.error("[OWNER WELCOME] Welcome message failed:", err.stack || err.message);
     }
 
 }
@@ -272,14 +292,16 @@ Made with ❤️ by
             }
 
             if (connection === "close") {
+                if (activeSock === sock) activeSock = null;
                 if (global.sock === sock) global.sockReady = false;
+                clearReconnectTimer();
 
                 const statusCode = lastDisconnect?.error?.output?.statusCode;
 
                 console.log("❌ Connection closed. Code:", statusCode);
 
                 if (statusCode !== DisconnectReason.loggedOut) {
-                    setTimeout(() => startBot(), 3000);
+                    scheduleReconnect(3000);
                 }
             }
         });
@@ -422,33 +444,18 @@ ${t(msg.key.remoteJid, "owner.afk_user_footer")}`
     break;
     }
 }      
-await runEvents(
-        "messages.upsert",
-        sock,
-        msg
-    );
-await handleMessage(
-        sock,
-        msg
-    );
+try { await runEvents("messages.upsert", sock, msg); } catch (error) { console.error("[MESSAGE EVENTS] Dispatch error:", error.stack || error.message); }
+try { await handleMessage(sock, msg); } catch (error) { console.error("[MESSAGE HANDLER] Dispatch error:", error.stack || error.message); }
 
 }); 
     
      sock.ev.on("group-participants.update", async (update) => {
 
-    await runEvents(
-        "group-participants.update",
-        sock,
-        update
-    );
+    try { await runEvents("group-participants.update", sock, update); } catch (error) { console.error("[GROUP EVENTS] Dispatch error:", error.stack || error.message); }
 
 });
 sock.ev.on("messages.update", async (updates) => {
-    await runEvents(
-        "messages.update",
-        sock,
-        updates
-    );
+    try { await runEvents("messages.update", sock, updates); } catch (error) { console.error("[MESSAGE UPDATE EVENTS] Dispatch error:", error.stack || error.message); }
 });
         sock.ev.on("presence.update", ({ id, presences }) => {
 
@@ -590,8 +597,14 @@ console.log("======================\n");
         }, 4000);
 
     } catch (err) {
-        console.log("FATAL ERROR:", err);
-        setTimeout(startBot, 5000);
+        console.error("[BOT STARTUP] Fatal error:", err.stack || err.message);
+        if (sock && activeSock === sock) activeSock = null;
+        if (sock && sock.ws && typeof sock.ws.close === "function") {
+            try { sock.ws.close(); } catch (_) {}
+        }
+        scheduleReconnect(5000);
+    } finally {
+        startInProgress = false;
     }
 }
 const START_TIME = Date.now();
@@ -599,27 +612,53 @@ const START_TIME = Date.now();
 global.START_TIME = START_TIME;
 
 
-/*
-async function boot() {
-    try {
-        if (process.env.TERMUX_VERSION ||
-            process.env.ANDROID_ROOT ||
-            (process.env.PREFIX || "").includes("com.termux")) {
-            console.log("📱 Termux detected: skipping Linux Lottie converter setup.");
-        } else {
-            await require("./scripts/install-python-deps")();
-            await require("./scripts/install-lottie-converter")();
-        }
+function shutdown(signal) {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    clearReconnectTimer();
 
-        startBot();
+    console.log(`[SHUTDOWN] ${signal} received. Stopping scheduler and closing WhatsApp connection.`);
+
+    try {
+        require("./lib/scheduler").stop();
     } catch (error) {
-        console.error("❌ Startup dependency setup failed:", error.message);
-        process.exit(1);
+        console.error("[SHUTDOWN] Scheduler stop failed:", error.message);
+    }
+
+    const sock = activeSock;
+    activeSock = null;
+    if (global.sock === sock) {
+        global.sock = null;
+        global.sockReady = false;
+    }
+
+    if (!sock?.ws || typeof sock.ws.close !== "function") {
+        process.exit(0);
+        return;
+    }
+
+    let finished = false;
+    const forceExit = setTimeout(() => finish(0), 5000);
+    const finish = (code = 0) => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(forceExit);
+        process.exit(code);
+    };
+
+    try {
+        if (typeof sock.ws.once === "function") {
+            sock.ws.once("close", () => finish(0));
+        }
+        sock.ws.close();
+    } catch (error) {
+        console.error("[SHUTDOWN] Socket close failed:", error.message);
+        finish(1);
     }
 }
+process.once("SIGINT", () => shutdown("SIGINT"));
+process.once("SIGTERM", () => shutdown("SIGTERM"));
 
-boot();
-*/
 async function boot() {
     try {
         // Python dependencies work on Android/Termux too.

@@ -1,4 +1,5 @@
 const fs = require("fs");
+const path = require("path");
 const clear = require("./lib/clear");
 const { t } = require("./lib/lang");
 const config = require("./config");
@@ -11,47 +12,49 @@ const cooldowns = new Map();
 const session = require("./lib/session");
 
 async function isAdmin(sock, msg) {
-    const jid = msg.key.remoteJid;
-    if (!jid.endsWith("@g.us")) {
-        return false;
-    }
-    const metadata = await sock.groupMetadata(jid);
-    const sender = msg.key.participant;
-    const participant = metadata.participants.find(p => p.id === sender);
-    return (participant?.admin === "admin" || participant?.admin === "superadmin");
+    const jid = msg.key?.remoteJid || "";
+    if (!jid.endsWith("@g.us")) return false;
+    let metadata;
+    try { metadata = await sock.groupMetadata(jid); }
+    catch (error) { console.error("[PERMISSIONS] Could not fetch group metadata:", error.message); return false; }
+    const sender = msg.key?.participant || "";
+    const normalize = value => String(value || "").replace(/:\d+@/, "@");
+    const participant = (metadata?.participants || []).find(p => normalize(p.id || p.jid) === normalize(sender));
+    return participant?.admin === "admin" || participant?.admin === "superadmin";
 }
 
-function loadCommands(dir = "./commands") {
-    const files = fs.readdirSync(dir);
+function loadCommands(dir = path.join(__dirname, "commands")) {
+    let files;
+    try { files = fs.readdirSync(dir).sort(); } catch (error) { console.error("[COMMAND LOADER] Directory error:", dir, error.message); return; }
     for (const file of files) {
-        const path = `${dir}/${file}`;
-        if (fs.statSync(path).isDirectory()) {
-            loadCommands(path);
-            continue;
-        }
-        if (!file.endsWith(".js")) continue;
-        const command = require(path);
-        commands.set(command.name, command);
-        if (command.aliases) {
-            for (const alias of command.aliases) {
-                commands.set(alias, command);
-            }
-        }
-        console.log("✅ Command loaded:", command.name);
+        const target = path.join(dir, file);
+        try {
+            if (fs.statSync(target).isDirectory()) { loadCommands(target); continue; }
+            if (!file.endsWith(".js")) continue;
+            const command = require(path.resolve(target));
+            if (!command || typeof command.name !== "string" || !command.name.trim() || typeof command.execute !== "function") { console.warn("[COMMAND LOADER] Invalid command skipped:", target); continue; }
+            const names = [command.name, ...(Array.isArray(command.aliases) ? command.aliases : [])].map(name => typeof name === "string" ? name.trim().toLowerCase() : "").filter(Boolean);
+            if (!names.length || new Set(names).size !== names.length || names.some(name => commands.has(name))) { console.warn("[COMMAND LOADER] Duplicate/invalid alias skipped:", target); continue; }
+            names.forEach(name => commands.set(name, command));
+            console.log("[COMMAND LOADER] Loaded:", command.name);
+        } catch (error) { console.error("[COMMAND LOADER] Failed:", target, error.stack || error.message); }
     }
 }
 
 function loadPluginCommands() {
     const plugins = loadPlugins();
-
     for (const [name, plugin] of plugins) {
+        const normalized = String(name).toLowerCase();
         if (!plugin || typeof plugin.execute !== "function") {
-            console.warn("⚠️ Invalid plugin skipped:", name);
+            console.warn("[PLUGIN COMMANDS] Invalid plugin skipped:", name);
             continue;
         }
-
-        commands.set(name.toLowerCase(), plugin);
-        console.log("🔌 Plugin loaded:", name);
+        if (commands.has(normalized)) {
+            console.warn("[PLUGIN COMMANDS] Plugin name conflicts with command; skipped:", normalized);
+            continue;
+        }
+        commands.set(normalized, plugin);
+        console.log("[PLUGIN COMMANDS] Loaded:", normalized);
     }
 }
 
@@ -143,6 +146,12 @@ async function handleMessage(sock, msg) {
 
     if (global.messageCache[jid].length > 100) {
         global.messageCache[jid].shift();
+    }
+
+    // Bound the per-chat cache so a bot in many chats cannot grow it indefinitely.
+    const cacheJids = Object.keys(global.messageCache);
+    if (cacheJids.length > 500) {
+        delete global.messageCache[cacheJids[0]];
     }
 
     const groupSettings = settings.get(jid);
@@ -246,6 +255,10 @@ ${t(jid, "owner.afk_return_footer")}`
         const current =
             session.get(jid) ||
             session.get(msg.key?.remoteJidAlt);
+
+        // Interactive confirmations are bound to their initiating sender.
+        // Group sessions must not be confirmable by other participants.
+        if (current?.initiator && current.initiator !== senderId) return;
 
         // ==========================================
         // DATABASE RESET CONFIRMATION
@@ -647,7 +660,13 @@ if (cmd !== "menu" && !isOwner && !isSudo) {
         }
     }
 
-    await command.execute(sock, msg, args);
+    try {
+        await command.execute(sock, msg, args);
+    } catch (error) {
+        console.error("[COMMAND EXECUTION] " + (command.name || cmd) + " failed:", error.stack || error.message);
+        try { await sock.sendMessage(sender, { text: "Command failed. Please try again later." }); }
+        catch (replyError) { console.error("[COMMAND EXECUTION] Failure reply failed:", replyError.message); }
+    }
 }
 
 function getCommands() {
@@ -657,6 +676,7 @@ function getCommands() {
 module.exports = {
     loadCommands,
     loadPluginCommands,
+    isAdmin,
     handleMessage,
     commands,
 };
