@@ -63,7 +63,14 @@ console.error = (...args) => {
     originalError(...args);
 };
 
+let reconnectTimer = null;
+let shuttingDown = false;
+function scheduleReconnect(delay = 3000) {
+    if (shuttingDown || reconnectTimer) return;
+    reconnectTimer = setTimeout(() => { reconnectTimer = null; startBot(); }, delay);
+}
 async function startBot() {
+    if (shuttingDown) return;
     try {
     
     const { state, saveCreds } = await useMultiFileAuthState("./session");
@@ -217,9 +224,7 @@ Made with ❤️ by
         
 
     } catch (err) {
-
-        
-
+        console.error("[OWNER WELCOME] Welcome message failed:", err.stack || err.message);
     }
 
 }
@@ -279,7 +284,7 @@ Made with ❤️ by
                 console.log("❌ Connection closed. Code:", statusCode);
 
                 if (statusCode !== DisconnectReason.loggedOut) {
-                    setTimeout(() => startBot(), 3000);
+                    scheduleReconnect(3000);
                 }
             }
         });
@@ -422,33 +427,18 @@ ${t(msg.key.remoteJid, "owner.afk_user_footer")}`
     break;
     }
 }      
-await runEvents(
-        "messages.upsert",
-        sock,
-        msg
-    );
-await handleMessage(
-        sock,
-        msg
-    );
+try { await runEvents("messages.upsert", sock, msg); } catch (error) { console.error("[MESSAGE EVENTS] Dispatch error:", error.stack || error.message); }
+try { await handleMessage(sock, msg); } catch (error) { console.error("[MESSAGE HANDLER] Dispatch error:", error.stack || error.message); }
 
 }); 
     
      sock.ev.on("group-participants.update", async (update) => {
 
-    await runEvents(
-        "group-participants.update",
-        sock,
-        update
-    );
+    try { await runEvents("group-participants.update", sock, update); } catch (error) { console.error("[GROUP EVENTS] Dispatch error:", error.stack || error.message); }
 
 });
 sock.ev.on("messages.update", async (updates) => {
-    await runEvents(
-        "messages.update",
-        sock,
-        updates
-    );
+    try { await runEvents("messages.update", sock, updates); } catch (error) { console.error("[MESSAGE UPDATE EVENTS] Dispatch error:", error.stack || error.message); }
 });
         sock.ev.on("presence.update", ({ id, presences }) => {
 
@@ -590,8 +580,8 @@ console.log("======================\n");
         }, 4000);
 
     } catch (err) {
-        console.log("FATAL ERROR:", err);
-        setTimeout(startBot, 5000);
+        console.error("[BOT STARTUP] Fatal error:", err.stack || err.message);
+        scheduleReconnect(5000);
     }
 }
 const START_TIME = Date.now();
