@@ -148,6 +148,12 @@ async function handleMessage(sock, msg) {
         global.messageCache[jid].shift();
     }
 
+    // Bound the per-chat cache so a bot in many chats cannot grow it indefinitely.
+    const cacheJids = Object.keys(global.messageCache);
+    if (cacheJids.length > 500) {
+        delete global.messageCache[cacheJids[0]];
+    }
+
     const groupSettings = settings.get(jid);
     let prefix = groupSettings.prefix || ".";
 // ==========================================
