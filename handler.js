@@ -250,6 +250,10 @@ ${t(jid, "owner.afk_return_footer")}`
             session.get(jid) ||
             session.get(msg.key?.remoteJidAlt);
 
+        // Interactive confirmations are bound to their initiating sender.
+        // Group sessions must not be confirmable by other participants.
+        if (current?.initiator && current.initiator !== senderId) return;
+
         // ==========================================
         // DATABASE RESET CONFIRMATION
         // ==========================================
