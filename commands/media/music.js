@@ -81,7 +81,7 @@ module.exports = {
             const best = ranked[0];
             const runnerUp = ranked[1];
             const confident = best.score >= MIN_CONFIDENCE &&
-                (!runnerUp || best.score - runnerUp.score >= 0.06 || best.score === 1.0);
+                (!runnerUp || best.score - runnerUp.score >= 0.06);
 
             if (!confident) {
                 return sock.sendMessage(jid, {
