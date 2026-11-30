@@ -73,7 +73,7 @@ function clearReconnectTimer() {
     reconnectTimer = null;
 }
 function scheduleReconnect(delay = 3000) {
-    if (shuttingDown || reconnectTimer || startInProgress) return;
+    if (shuttingDown || reconnectTimer) return;
     reconnectTimer = setTimeout(() => {
         reconnectTimer = null;
         if (!shuttingDown && !activeSock) startBot();
