@@ -162,7 +162,8 @@ async function handleMessage(sock, msg) {
     }
 
     const groupSettings = settings.get(jid);
-    let prefix = groupSettings.prefix || ".";
+    const globalSettings = settings.get("global");
+    const prefix = globalSettings.prefix || ".";
 // ==========================================
 // OWNER SELF-MESSAGE HANDLING
 // Allow the bot owner to send commands from
