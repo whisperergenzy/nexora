@@ -239,11 +239,6 @@ module.exports = {
   "sticker_downloading": "🎨 *𝙏é𝙡é𝙘𝙝𝙖𝙧𝙜𝙚𝙢𝙚𝙣𝙩 𝙙𝙚𝙨 𝙨𝙩𝙞𝙘𝙠𝙚𝙧𝙨 𝙏𝙚𝙡𝙚𝙜𝙧𝙖𝙢...*",
   "sticker_success": "✅ {{count}} sticker(s) envoyé(s).",
   "sticker_failed": "❌ Impossible de télécharger les stickers.",
-  "play_missing": "❌ Entrez le nom d’une chanson ou d’un audio.",
-  "play_searching": "🔎 *𝙍𝙚𝙘𝙝𝙚𝙧𝙘𝙝𝙚 𝙙𝙚 𝙡’𝙖𝙪𝙙𝙞𝙤...*",
-  "play_sending": "🎵 *𝘼𝙪𝙙𝙞𝙤 𝙩𝙧𝙤𝙪𝙫é ! 𝙀𝙣𝙫𝙤𝙞...*",
-  "play_success": "✅ Audio envoyé.",
-  "play_failed": "❌ Impossible de trouver ou télécharger cet audio.",
 
   "owner.block_private_only": "❌ Cette commande fonctionne uniquement en privé.",
   "owner.block_invalid": "❌ Cet utilisateur ne peut pas être bloqué.",
