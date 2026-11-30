@@ -23,7 +23,7 @@ function sanitizeConsoleValue(value, depth = 0) {
     if (depth > 4) return "[Max depth]";
     if (value instanceof Error) return value.stack || value.message;
     if (typeof value === "string") {
-        return value.replace(/(["']?(?:session|auth|secret|token|creds|cipher|mac|private.?key|keymaterial)["']?\\s*[:=]\\s*["']?)(?:Bearer\\s+)?[^\\s,"'&}]+/gi, "$1[REDACTED]");
+        return value.replace(/(["']?(?:session|auth|secret|token|creds|cipher|mac|private.?key|keymaterial)["']?\s*[:=]\s*["']?)(?:Bearer\s+)?[^\s,"'&}]+/gi, "$1[REDACTED]");
     }
     if (Buffer.isBuffer(value)) return `[Buffer redacted: ${value.length} bytes]`;
     if (Array.isArray(value)) return value.slice(0, 30).map(item => sanitizeConsoleValue(item, depth + 1));
