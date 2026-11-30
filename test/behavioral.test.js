@@ -31,7 +31,7 @@ test("admin permission check denies private chats and metadata failures", async 
 });
 
 test("admin permission check recognizes admin and rejects non-admin", async () => {
-  const sock = { groupMetadata: async () => ({ participants: [{ id: "123@s.whatsapp.net", admin: "admin" }, { id: "456@s.whatsapp.net" }] }) };
+  const sock = { groupMetadata: async () => ({ participants: [{ id: "123:4@s.whatsapp.net", admin: "admin" }, { id: "456@s.whatsapp.net" }] }) };
   assert.equal(await handler.isAdmin(sock, { key: { remoteJid: "group@g.us", participant: "123@s.whatsapp.net" } }), true);
   assert.equal(await handler.isAdmin(sock, { key: { remoteJid: "group@g.us", participant: "456@s.whatsapp.net" } }), false);
 });
