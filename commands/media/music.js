@@ -8,7 +8,7 @@ const MIN_CONFIDENCE = 0.72;
 function normalize(value = "") {
     return String(value)
         .normalize("NFD")
-        .replace(/\\p{Diacritic}/gu, "")
+        .replace(/\p{Diacritic}/gu, "")
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, " ")
         .trim();
@@ -39,7 +39,7 @@ function scoreTrack(query, track) {
 function formatResults(tracks) {
     return tracks.slice(0, 5).map((track, i) =>
         `${i + 1}. ${track.title} — ${track.artist?.name || "Unknown artist"} (${track.album?.title || "Unknown album"})`
-    ).join("\\n");
+    ).join("\n");
 }
 
 module.exports = {
@@ -90,7 +90,7 @@ module.exports = {
 
             if (!confident) {
                 return sock.sendMessage(jid, {
-                    text: `⚠️ I found several possible matches, but I won't send the wrong song. Add the artist or album to your search.\\n\\n${formatResults(ranked.map(x => x.track))}`
+                    text: `⚠️ I found several possible matches, but I won't send the wrong song. Add the artist or album to your search.\n\n${formatResults(ranked.map(x => x.track))}`
                 });
             }
 
@@ -117,7 +117,7 @@ module.exports = {
                 mimetype: "audio/mpeg",
                 ptt: false,
                 fileName: `${track.title}.mp3`,
-                caption: `🎵 ${track.title} — ${track.artist.name}\\n💿 ${track.album?.title || "Album unavailable"}\\n⏱️ Preview (up to 30 seconds)\\n🔗 ${track.link}`
+                caption: `🎵 ${track.title} — ${track.artist.name}\n💿 ${track.album?.title || "Album unavailable"}\n⏱️ Preview (up to 30 seconds)\n🔗 ${track.link}`
             });
         } catch (error) {
             console.error("[MUSIC SEARCH/PLAY] Error:", error.message);
