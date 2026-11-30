@@ -12,7 +12,7 @@ module.exports = {
         const jid = msg.key.remoteJid;
 
         if (!args.length) {
-            const current = settings.get(jid).prefix || ".";
+            const current = settings.get("global").prefix || ".";
             return sock.sendMessage(jid, {
                 text: t("owner.prefix_current")
     .replaceAll("{prefix}", current)
@@ -33,7 +33,7 @@ module.exports = {
             });
         }
 
-        settings.set(jid, "prefix", newPrefix);
+        settings.set("global", "prefix", newPrefix);
 
         return sock.sendMessage(jid, {
             text: t("owner.prefix_changed")
