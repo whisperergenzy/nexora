@@ -96,6 +96,21 @@ module.exports = {
 
         try {
 
+            // Check the optional OCR binary before downloading media.
+            try {
+                await execFileAsync("tesseract", ["--version"], {
+                    timeout: 5000,
+                    maxBuffer: 1024 * 1024
+                });
+            } catch (ocrCheckError) {
+                if (ocrCheckError.code === "ENOENT") {
+                    return sock.sendMessage(jid, {
+                        text: "OCR is unavailable on this host: Tesseract is not installed."
+                    });
+                }
+                throw ocrCheckError;
+            }
+
             // Download the quoted image.
             const image = await downloadMediaMessage(
                 {

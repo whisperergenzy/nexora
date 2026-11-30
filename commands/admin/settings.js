@@ -37,7 +37,7 @@ const antiLinkDisplay = group.antilink
                 ? `${group.slowmode}s`
                 : off;
 
-        const prefix = group.prefix || ".";
+        const prefix = global.prefix || ".";
 
         const features = [
             group.adminonly,

@@ -117,7 +117,7 @@ async function startBot() {
         sock = makeWASocket({
             auth: state,
             printQRInTerminal: false,
-            logger: pino({ level: "silent" })
+            logger: pino({ level: process.env.BAILEYS_LOG_LEVEL || "warn" })
         });
         activeSock = sock;
         global.sock = sock;

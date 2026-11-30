@@ -8,7 +8,11 @@ function loadPlugins() {
     try {
         files = fs.readdirSync(directory).filter(file => file.endsWith(".js")).sort();
     } catch (error) {
-        console.error("[PLUGIN LOADER] Directory read failed:", error.message);
+        if (error.code === "ENOENT") {
+            console.info("[PLUGIN LOADER] No plugins directory found; skipping optional plugins.");
+        } else {
+            console.error("[PLUGIN LOADER] Directory read failed:", error.message);
+        }
         return plugins;
     }
 
