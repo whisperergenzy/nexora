@@ -50,8 +50,11 @@ function writeEnv(env) {
 
     fs.writeFileSync(
         ENV_FILE,
-        lines.length ? `${lines.join("\n")}\n` : ""
+        lines.length ? `${lines.join("\n")}\n` : "",
+        { mode: 0o600 }
     );
+    // Tighten permissions even when the file already existed with broader access.
+    fs.chmodSync(ENV_FILE, 0o600);
 }
 
 function mask(value, jid) {
