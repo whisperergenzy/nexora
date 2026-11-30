@@ -13,7 +13,9 @@ const session = require("./lib/session");
 async function isAdmin(sock, msg) {
     const jid = msg.key?.remoteJid || "";
     if (!jid.endsWith("@g.us")) return false;
-    const metadata = await sock.groupMetadata(jid);
+    let metadata;
+    try { metadata = await sock.groupMetadata(jid); }
+    catch (error) { console.error("[PERMISSIONS] Could not fetch group metadata:", error.message); return false; }
     const sender = msg.key?.participant || "";
     const normalize = value => String(value || "").split(":")[0];
     const participant = (metadata?.participants || []).find(p => normalize(p.id || p.jid) === normalize(sender));
@@ -40,15 +42,18 @@ function loadCommands(dir = "./commands") {
 
 function loadPluginCommands() {
     const plugins = loadPlugins();
-
     for (const [name, plugin] of plugins) {
+        const normalized = String(name).toLowerCase();
         if (!plugin || typeof plugin.execute !== "function") {
-            console.warn("⚠️ Invalid plugin skipped:", name);
+            console.warn("[PLUGIN COMMANDS] Invalid plugin skipped:", name);
             continue;
         }
-
-        commands.set(name.toLowerCase(), plugin);
-        console.log("🔌 Plugin loaded:", name);
+        if (commands.has(normalized)) {
+            console.warn("[PLUGIN COMMANDS] Plugin name conflicts with command; skipped:", normalized);
+            continue;
+        }
+        commands.set(normalized, plugin);
+        console.log("[PLUGIN COMMANDS] Loaded:", normalized);
     }
 }
 
