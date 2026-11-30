@@ -65,21 +65,34 @@ console.error = (...args) => {
 
 let reconnectTimer = null;
 let shuttingDown = false;
+let activeSock = null;
+let startInProgress = false;
+function clearReconnectTimer() {
+    if (!reconnectTimer) return;
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+}
 function scheduleReconnect(delay = 3000) {
-    if (shuttingDown || reconnectTimer) return;
-    reconnectTimer = setTimeout(() => { reconnectTimer = null; startBot(); }, delay);
+    if (shuttingDown || reconnectTimer || startInProgress) return;
+    reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        if (!shuttingDown && !activeSock) startBot();
+    }, delay);
 }
 async function startBot() {
-    if (shuttingDown) return;
+    if (shuttingDown || startInProgress || activeSock) return;
+    startInProgress = true;
+    let sock = null;
     try {
     
     const { state, saveCreds } = await useMultiFileAuthState("./session");
 
-        const sock = makeWASocket({
+        sock = makeWASocket({
             auth: state,
             printQRInTerminal: false,
             logger: pino({ level: "silent" })
         });
+        activeSock = sock;
         global.sock = sock;
         global.sockReady = false;
 
@@ -152,7 +165,8 @@ sock.ev.on("messages.upsert", async ({ messages, type }) => {
             const { connection, lastDisconnect } = update;
 
             if (connection === "open") {
-                if (global.sock === sock) global.sockReady = true;
+                clearReconnectTimer();
+                if (activeSock === sock && global.sock === sock) global.sockReady = true;
 
                 require("./lib/scheduler").start(sock);
                 
@@ -277,7 +291,9 @@ Made with ❤️ by
             }
 
             if (connection === "close") {
+                if (activeSock === sock) activeSock = null;
                 if (global.sock === sock) global.sockReady = false;
+                clearReconnectTimer();
 
                 const statusCode = lastDisconnect?.error?.output?.statusCode;
 
@@ -581,7 +597,13 @@ console.log("======================\n");
 
     } catch (err) {
         console.error("[BOT STARTUP] Fatal error:", err.stack || err.message);
+        if (sock && activeSock === sock) activeSock = null;
+        if (sock && sock.ws && typeof sock.ws.close === "function") {
+            try { sock.ws.close(); } catch (_) {}
+        }
         scheduleReconnect(5000);
+    } finally {
+        startInProgress = false;
     }
 }
 const START_TIME = Date.now();
@@ -590,6 +612,27 @@ global.START_TIME = START_TIME;
 
 
 /*
+function shutdown(signal) {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    clearReconnectTimer();
+    console.log(`[SHUTDOWN] ${signal} received. Closing WhatsApp connection.`);
+    const sock = activeSock;
+    activeSock = null;
+    if (global.sock === sock) {
+        global.sockReady = false;
+    }
+    if (sock?.ws && typeof sock.ws.close === "function") {
+        try {
+            sock.ws.close();
+        } catch (error) {
+            console.error("[SHUTDOWN] Socket close failed:", error.message);
+        }
+    }
+}
+process.once("SIGINT", () => shutdown("SIGINT"));
+process.once("SIGTERM", () => shutdown("SIGTERM"));
+
 async function boot() {
     try {
         if (process.env.TERMUX_VERSION ||
