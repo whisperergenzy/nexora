@@ -3,6 +3,35 @@ const settings = require("../lib/settings");
 const { t } = require("../lib/lang");
 const identity = require("../lib/identity");
 
+const mediaKeys = [
+    "imageMessage",
+    "videoMessage",
+    "audioMessage",
+    "documentMessage",
+    "stickerMessage"
+];
+
+function hasMediaContent(message, depth = 0) {
+    if (!message || typeof message !== "object" || depth > 5) return false;
+
+    if (mediaKeys.some((key) => message[key])) return true;
+
+    const wrappers = [
+        "message",
+        "ephemeralMessage",
+        "viewOnceMessage",
+        "viewOnceMessageV2",
+        "viewOnceMessageV2Extension",
+        "editedMessage"
+    ];
+
+    return wrappers.some((key => {
+        const value = message[key];
+        if (!value || typeof value !== "object") return false;
+        return hasMediaContent(value.message || value, depth + 1);
+    }));
+}
+
 module.exports = {
     name: "antidelete",
     trigger: "messages.upsert",
@@ -75,5 +104,14 @@ module.exports = {
             text: notification,
             mentions: [sender]
         });
+
+        // Forward the cached original media message, preserving its payload and caption.
+        if (hasMediaContent(original.message)) {
+            try {
+                await sock.sendMessage(owner, { forward: original });
+            } catch (error) {
+                console.error("[ANTIDELETE] Media forwarding failed:", error.message || error);
+            }
+        }
     }
 };
