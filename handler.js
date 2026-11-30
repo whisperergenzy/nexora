@@ -18,7 +18,7 @@ async function isAdmin(sock, msg) {
     try { metadata = await sock.groupMetadata(jid); }
     catch (error) { console.error("[PERMISSIONS] Could not fetch group metadata:", error.message); return false; }
     const sender = msg.key?.participant || "";
-    const normalize = value => String(value || "").split(":")[0];
+    const normalize = value => String(value || "").replace(/:\\d+@/, "@");
     const participant = (metadata?.participants || []).find(p => normalize(p.id || p.jid) === normalize(sender));
     return participant?.admin === "admin" || participant?.admin === "superadmin";
 }
