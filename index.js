@@ -19,8 +19,32 @@ const originalLog = console.log;
 const originalWarn = console.warn;
 const originalError = console.error;
 
+function sanitizeConsoleValue(value, depth = 0) {
+    if (depth > 4) return "[Max depth]";
+    if (value instanceof Error) return value.stack || value.message;
+    if (typeof value === "string") {
+        return value.replace(/(["']?(?:session|auth|secret|token|creds|cipher|mac|private.?key|keymaterial)["']?\s*[:=]\s*["']?)(?:Bearer\s+)?[^\s,"'&}]+/gi, "$1[REDACTED]");
+    }
+    if (Buffer.isBuffer(value)) return `[Buffer redacted: ${value.length} bytes]`;
+    if (Array.isArray(value)) return value.slice(0, 30).map(item => sanitizeConsoleValue(item, depth + 1));
+    if (value && typeof value === "object") {
+        const keys = Object.keys(value);
+        if (keys.some(key => /remoteJid|messageSecret|senderKeyDistributionMessage/i.test(key)) &&
+            keys.some(key => /message|key/i.test(key))) return "[REDACTED: WhatsApp message/event data]";
+        const safe = {};
+        for (const key of keys.slice(0, 50)) {
+            if (/auth|session|secret|token|creds|signal|cipher|mac|private.?key|keymaterial/i.test(key)) safe[key] = "[REDACTED]";
+            else safe[key] = sanitizeConsoleValue(value[key], depth + 1);
+        }
+        if (keys.length > 50) safe.__truncated = true;
+        return safe;
+    }
+    return value;
+}
+
 console.log = (...args) => {
-    const text = args.map(arg => {
+    const safeArgs = args.map(arg => sanitizeConsoleValue(arg));
+    const text = safeArgs.map(arg => {
         if (typeof arg === "string") return arg;
         if (arg instanceof Error) return arg.message;
         return "";
@@ -47,20 +71,22 @@ console.log = (...args) => {
     }
 
     if (!text.includes("PAIR CODE")) {
-        logStore.log(...args);
+        logStore.log(...safeArgs);
     }
 
-    originalLog(...args);
+    originalLog(...safeArgs);
 };
 
 console.warn = (...args) => {
-    logStore.warn(...args);
-    originalWarn(...args);
+    const safeArgs = args.map(arg => sanitizeConsoleValue(arg));
+    logStore.warn(...safeArgs);
+    originalWarn(...safeArgs);
 };
 
 console.error = (...args) => {
-    logStore.error(...args);
-    originalError(...args);
+    const safeArgs = args.map(arg => sanitizeConsoleValue(arg));
+    logStore.error(...safeArgs);
+    originalError(...safeArgs);
 };
 
 let reconnectTimer = null;

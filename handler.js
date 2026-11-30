@@ -9,6 +9,8 @@ const ownerDB = require("./lib/owner");
 const { loadPlugins } = require("./core/pluginManager");
 const commands = new Map();
 const cooldowns = new Map();
+const loadedCommandDirectories = new Set();
+let pluginCommandsLoaded = false;
 const session = require("./lib/session");
 
 async function isAdmin(sock, msg) {
@@ -24,8 +26,11 @@ async function isAdmin(sock, msg) {
 }
 
 function loadCommands(dir = path.join(__dirname, "commands")) {
+    const normalizedDir = path.resolve(dir);
+    if (loadedCommandDirectories.has(normalizedDir)) return;
     let files;
     try { files = fs.readdirSync(dir).sort(); } catch (error) { console.error("[COMMAND LOADER] Directory error:", dir, error.message); return; }
+    loadedCommandDirectories.add(normalizedDir);
     for (const file of files) {
         const target = path.join(dir, file);
         try {
@@ -42,6 +47,8 @@ function loadCommands(dir = path.join(__dirname, "commands")) {
 }
 
 function loadPluginCommands() {
+    if (pluginCommandsLoaded) return;
+    pluginCommandsLoaded = true;
     const plugins = loadPlugins();
     for (const [name, plugin] of plugins) {
         const normalized = String(name).toLowerCase();
