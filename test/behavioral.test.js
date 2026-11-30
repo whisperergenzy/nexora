@@ -7,6 +7,7 @@ const path = require("node:path");
 const handler = require("../handler");
 const eventHandler = require("../eventHandler");
 const settings = require("../lib/settings");
+const scheduler = require("../lib/scheduler");
 
 test("command loader loads a valid command and skips malformed modules", (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "nexora-commands-"));
@@ -64,4 +65,12 @@ test("settings merge safely handles invalid root types", () => {
     const merged = settings.mergeDefaults(invalid);
     assert.deepEqual(merged.global, settings.DEFAULTS.global);
   }
+});
+
+
+test("scheduler stop clears its timer and connection reference", () => {
+  scheduler.start(null);
+  assert.equal(scheduler.isRunning(), true);
+  scheduler.stop();
+  assert.equal(scheduler.isRunning(), false);
 });

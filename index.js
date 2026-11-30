@@ -86,6 +86,7 @@ async function startBot() {
     try {
     
     const { state, saveCreds } = await useMultiFileAuthState("./session");
+        if (shuttingDown) return;
 
         sock = makeWASocket({
             auth: state,
@@ -611,59 +612,53 @@ const START_TIME = Date.now();
 global.START_TIME = START_TIME;
 
 
-/*
 function shutdown(signal) {
     if (shuttingDown) return;
     shuttingDown = true;
     clearReconnectTimer();
-    console.log(`[SHUTDOWN] ${signal} received. Closing WhatsApp connection.`);
+
+    console.log(`[SHUTDOWN] ${signal} received. Stopping scheduler and closing WhatsApp connection.`);
+
+    try {
+        require("./lib/scheduler").stop();
+    } catch (error) {
+        console.error("[SHUTDOWN] Scheduler stop failed:", error.message);
+    }
+
     const sock = activeSock;
     activeSock = null;
     if (global.sock === sock) {
+        global.sock = null;
         global.sockReady = false;
     }
-    if (sock?.ws && typeof sock.ws.close === "function") {
-        const forceExit = setTimeout(() => process.exit(0), 3000);
-        try {
-            if (typeof sock.ws.once === "function") {
-                sock.ws.once("close", () => {
-                    clearTimeout(forceExit);
-                    process.exit(0);
-                });
-            }
-            sock.ws.close();
-        } catch (error) {
-            clearTimeout(forceExit);
-            console.error("[SHUTDOWN] Socket close failed:", error.message);
-            process.exit(1);
-        }
-    } else {
+
+    if (!sock?.ws || typeof sock.ws.close !== "function") {
         process.exit(0);
+        return;
+    }
+
+    let finished = false;
+    const forceExit = setTimeout(() => finish(0), 5000);
+    const finish = (code = 0) => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(forceExit);
+        process.exit(code);
+    };
+
+    try {
+        if (typeof sock.ws.once === "function") {
+            sock.ws.once("close", () => finish(0));
+        }
+        sock.ws.close();
+    } catch (error) {
+        console.error("[SHUTDOWN] Socket close failed:", error.message);
+        finish(1);
     }
 }
 process.once("SIGINT", () => shutdown("SIGINT"));
 process.once("SIGTERM", () => shutdown("SIGTERM"));
 
-async function boot() {
-    try {
-        if (process.env.TERMUX_VERSION ||
-            process.env.ANDROID_ROOT ||
-            (process.env.PREFIX || "").includes("com.termux")) {
-            console.log("📱 Termux detected: skipping Linux Lottie converter setup.");
-        } else {
-            await require("./scripts/install-python-deps")();
-            await require("./scripts/install-lottie-converter")();
-        }
-
-        startBot();
-    } catch (error) {
-        console.error("❌ Startup dependency setup failed:", error.message);
-        process.exit(1);
-    }
-}
-
-boot();
-*/
 async function boot() {
     try {
         // Python dependencies work on Android/Termux too.
