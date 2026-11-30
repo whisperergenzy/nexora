@@ -11,33 +11,30 @@ const cooldowns = new Map();
 const session = require("./lib/session");
 
 async function isAdmin(sock, msg) {
-    const jid = msg.key.remoteJid;
-    if (!jid.endsWith("@g.us")) {
-        return false;
-    }
+    const jid = msg.key?.remoteJid || "";
+    if (!jid.endsWith("@g.us")) return false;
     const metadata = await sock.groupMetadata(jid);
-    const sender = msg.key.participant;
-    const participant = metadata.participants.find(p => p.id === sender);
-    return (participant?.admin === "admin" || participant?.admin === "superadmin");
+    const sender = msg.key?.participant || "";
+    const normalize = value => String(value || "").split(":")[0];
+    const participant = (metadata?.participants || []).find(p => normalize(p.id || p.jid) === normalize(sender));
+    return participant?.admin === "admin" || participant?.admin === "superadmin";
 }
 
 function loadCommands(dir = "./commands") {
-    const files = fs.readdirSync(dir);
+    let files;
+    try { files = fs.readdirSync(dir).sort(); } catch (error) { console.error("[COMMAND LOADER] Directory error:", dir, error.message); return; }
     for (const file of files) {
-        const path = `${dir}/${file}`;
-        if (fs.statSync(path).isDirectory()) {
-            loadCommands(path);
-            continue;
-        }
-        if (!file.endsWith(".js")) continue;
-        const command = require(path);
-        commands.set(command.name, command);
-        if (command.aliases) {
-            for (const alias of command.aliases) {
-                commands.set(alias, command);
-            }
-        }
-        console.log("✅ Command loaded:", command.name);
+        const target = require("path").join(dir, file);
+        try {
+            if (fs.statSync(target).isDirectory()) { loadCommands(target); continue; }
+            if (!file.endsWith(".js")) continue;
+            const command = require(require("path").resolve(target));
+            if (!command || typeof command.name !== "string" || !command.name.trim() || typeof command.execute !== "function") { console.warn("[COMMAND LOADER] Invalid command skipped:", target); continue; }
+            const names = [command.name, ...(Array.isArray(command.aliases) ? command.aliases : [])].map(name => typeof name === "string" ? name.trim().toLowerCase() : "").filter(Boolean);
+            if (!names.length || new Set(names).size !== names.length || names.some(name => commands.has(name))) { console.warn("[COMMAND LOADER] Duplicate/invalid alias skipped:", target); continue; }
+            names.forEach(name => commands.set(name, command));
+            console.log("[COMMAND LOADER] Loaded:", command.name);
+        } catch (error) { console.error("[COMMAND LOADER] Failed:", target, error.stack || error.message); }
     }
 }
 
@@ -647,7 +644,13 @@ if (cmd !== "menu" && !isOwner && !isSudo) {
         }
     }
 
-    await command.execute(sock, msg, args);
+    try {
+        await command.execute(sock, msg, args);
+    } catch (error) {
+        console.error("[COMMAND EXECUTION] " + (command.name || cmd) + " failed:", error.stack || error.message);
+        try { await sock.sendMessage(sender, { text: "Command failed. Please try again later." }); }
+        catch (replyError) { console.error("[COMMAND EXECUTION] Failure reply failed:", replyError.message); }
+    }
 }
 
 function getCommands() {
