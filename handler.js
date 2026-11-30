@@ -1,4 +1,5 @@
 const fs = require("fs");
+const path = require("path");
 const clear = require("./lib/clear");
 const { t } = require("./lib/lang");
 const config = require("./config");
@@ -22,15 +23,15 @@ async function isAdmin(sock, msg) {
     return participant?.admin === "admin" || participant?.admin === "superadmin";
 }
 
-function loadCommands(dir = "./commands") {
+function loadCommands(dir = path.join(__dirname, "commands")) {
     let files;
     try { files = fs.readdirSync(dir).sort(); } catch (error) { console.error("[COMMAND LOADER] Directory error:", dir, error.message); return; }
     for (const file of files) {
-        const target = require("path").join(dir, file);
+        const target = path.join(dir, file);
         try {
             if (fs.statSync(target).isDirectory()) { loadCommands(target); continue; }
             if (!file.endsWith(".js")) continue;
-            const command = require(require("path").resolve(target));
+            const command = require(path.resolve(target));
             if (!command || typeof command.name !== "string" || !command.name.trim() || typeof command.execute !== "function") { console.warn("[COMMAND LOADER] Invalid command skipped:", target); continue; }
             const names = [command.name, ...(Array.isArray(command.aliases) ? command.aliases : [])].map(name => typeof name === "string" ? name.trim().toLowerCase() : "").filter(Boolean);
             if (!names.length || new Set(names).size !== names.length || names.some(name => commands.has(name))) { console.warn("[COMMAND LOADER] Duplicate/invalid alias skipped:", target); continue; }
