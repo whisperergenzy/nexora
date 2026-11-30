@@ -666,6 +666,7 @@ function getCommands() {
 module.exports = {
     loadCommands,
     loadPluginCommands,
+    isAdmin,
     handleMessage,
     commands,
 };
