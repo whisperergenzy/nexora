@@ -1,5 +1,6 @@
 const session = require("../../lib/session");
 const { t } = require("../../lib/lang");
+const identity = require("../../lib/identity");
 
 module.exports = {
     name: "clear",
@@ -30,7 +31,8 @@ ${t(jid, "owner.clear_choose")}
 ❌ 0 - ${t(jid, "owner.cancel")}
 `;
 session.set(jid, {
-    type: "clear"
+    type: "clear",
+    initiator: identity.getSender(msg)
 });
         console.log("CLEAR SESSION:", 
                     session.get(jid));
