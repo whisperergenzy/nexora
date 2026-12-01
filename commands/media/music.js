@@ -230,19 +230,18 @@ module.exports = {
         if (!result) {
             const encoded = encodeURIComponent(query);
             const links = [
-                ["YouTube", `https://www.youtube.com/results?search_query=${encoded}`],
-                ["SoundCloud", `https://soundcloud.com/search/sounds?q=${encoded}`],
-                ["Audius", `https://audius.co/search/${encoded}`],
-                ["Jamendo", `https://www.jamendo.com/search?q=${encoded}`],
-                ["Internet Archive", `https://archive.org/search?query=${encoded}`]
+                ["YouTube", \`https://www.youtube.com/results?search_query=\${encoded}\`],
+                ["SoundCloud", \`https://soundcloud.com/search/sounds?q=\${encoded}\`],
+                ["Audius", \`https://audius.co/search/\${encoded}\`],
+                ["Jamendo", \`https://www.jamendo.com/search?q=\${encoded}\`],
+                ["Internet Archive", \`https://archive.org/search?query=\${encoded}\`]
             ];
-            const shortFailures = failures.map(message => message.replace(/Request failed with status code \\d+/g, "Provider request failed"));
-            const linkText = links.map(([name, url]) => `• ${name}: ${url}`).join("\\n");
+            const shortFailures = failures.map(message => message.replace(/Request failed with status code \d+/g, "Provider request failed"));
+            const linkText = links.map(([name, url]) => \`• \${name}: \${url}\`).join("\n");
             return sock.sendMessage(jid, {
-                text: `❌ No permitted downloadable full track was found.\\n\\nTry searching these catalogs manually:\\n${linkText}\\n\\nProvider status:\\n${shortFailures.join("\\n")}`
+                text: \`❌ No permitted downloadable full track was found.\n\nTry searching these catalogs manually:\n\${linkText}\n\nProvider status:\n\${shortFailures.join("\n")}\`
             });
         }
-
         try {
             const { mimetype, extension } = getMimeAndExtension(result.contentType);
             await sock.sendMessage(jid, {
