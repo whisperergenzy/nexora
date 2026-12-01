@@ -228,9 +228,18 @@ module.exports = {
         }
 
         if (!result) {
-            const youtubeSearch = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+            const encoded = encodeURIComponent(query);
+            const links = [
+                ["YouTube", `https://www.youtube.com/results?search_query=${encoded}`],
+                ["SoundCloud", `https://soundcloud.com/search/sounds?q=${encoded}`],
+                ["Audius", `https://audius.co/search/${encoded}`],
+                ["Jamendo", `https://www.jamendo.com/search?q=${encoded}`],
+                ["Internet Archive", `https://archive.org/search?query=${encoded}`]
+            ];
+            const shortFailures = failures.map(message => message.replace(/Request failed with status code \\d+/g, "Provider request failed"));
+            const linkText = links.map(([name, url]) => `• ${name}: ${url}`).join("\\n");
             return sock.sendMessage(jid, {
-                text: `❌ No downloadable full track found in enabled sources (Audius, Jamendo, Internet Archive).\nYouTube search for identification: ${youtubeSearch}\n\n${failures.join("\n")}`
+                text: `❌ No permitted downloadable full track was found.\\n\\nTry searching these catalogs manually:\\n${linkText}\\n\\nProvider status:\\n${shortFailures.join("\\n")}`
             });
         }
 
