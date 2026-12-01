@@ -13,10 +13,17 @@ function normalize(value = "") {
         .trim();
 }
 
+function cleanMusicTokens(value = "") {
+    return normalize(value)
+        .replace(/\\b(official|lyric|lyrics|video|audio|visualizer|music|hd|4k|ft|feat|featuring)\\b/g, " ")
+        .split(" ")
+        .filter(Boolean);
+}
+
 function scoreTrack(query, track) {
-    const qTokens = normalize(query).split(" ").filter(Boolean);
-    const titleTokens = normalize(track.title).split(" ").filter(Boolean);
-    const artistTokens = normalize(track.user?.name || track.artist?.name).split(" ").filter(Boolean);
+    const qTokens = cleanMusicTokens(query);
+    const titleTokens = cleanMusicTokens(track.title);
+    const artistTokens = cleanMusicTokens(track.user?.name || track.artist?.name);
     if (!qTokens.length || !titleTokens.length) return 0;
 
     const qSet = new Set(qTokens);
@@ -25,7 +32,7 @@ function scoreTrack(query, track) {
     const titleCoverage = titleMatched / titleTokens.length;
     const artistCoverage = artistTokens.length ? artistMatched / artistTokens.length : 0;
     const titleQueryCoverage = titleMatched / qTokens.length;
-    const exactTitle = normalize(query) === normalize(track.title);
+    const exactTitle = normalize(query) === normalize(track.title) || normalize(query).includes(normalize(track.title));
     const artistSpecified = artistTokens.length > 0 && artistTokens.every(token => qSet.has(token));
     const extraTitleTokens = titleTokens.filter(token => !qSet.has(token)).length;
 
@@ -77,13 +84,28 @@ module.exports = {
                 track?.id && track.title && (track.user?.name || track.artist?.name)
             );
 
+            // Audius may return the same upload more than once. Collapse identical
+            // title/uploader/duration entries so duplicates do not trigger ambiguity.
+            const uniqueCandidates = [];
+            const seenTracks = new Set();
+            for (const track of candidates) {
+                const key = [
+                    normalize(track.title),
+                    normalize(track.user?.name || track.artist?.name),
+                    Math.round(Number(track.duration || 0))
+                ].join("|");
+                if (seenTracks.has(key)) continue;
+                seenTracks.add(key);
+                uniqueCandidates.push(track);
+            }
+
             if (!candidates.length) {
                 return sock.sendMessage(jid, {
                     text: `No downloadable full tracks found for "${query}" on Audius. Try a different query.`
                 });
             }
 
-            const ranked = candidates
+            const ranked = uniqueCandidates
                 .map(track => ({ track, score: scoreTrack(query, track) }))
                 .sort((a, b) => b.score - a.score);
 
