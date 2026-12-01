@@ -222,7 +222,7 @@ async function findWikimediaCommons(query) {
     }).filter(Boolean).sort((a, b) => b.score - a.score);
     if (!candidates.length || candidates[0].score < MIN_CONFIDENCE) throw new Error("Wikimedia Commons has no clearly licensed downloadable audio match");
     if (candidates[1] && candidates[0].score - candidates[1].score < 0.04) throw new Error("Wikimedia Commons results were ambiguous");
-    const selected = candidates[0], file = await downloadAudio(selected.info.url);
+    const selected = candidates[0], file = await downloadAudio(selected.info.url, headers);
     return { ...file, title: selected.title || query, artist: selected.artist, album: "Wikimedia Commons", duration: 0, source: "Wikimedia Commons", license: selected.license || "Free license / public domain", licenseUrl: selected.licenseUrl, attribution: selected.artist };
 }
 
