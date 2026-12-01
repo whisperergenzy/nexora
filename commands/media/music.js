@@ -22,7 +22,7 @@ function cleanTokens(value = "") {
 }
 
 function searchVariants(query = "") {
-    const words = String(query).trim().split(/\\s+/).filter(Boolean);
+    const words = String(query).trim().split(/\s+/).filter(Boolean);
     const variants = [String(query).trim()];
     if (words.length >= 3) variants.push(words.slice(0, -1).join(" "));
     if (words.length >= 2) variants.push(words.slice(1).join(" "));
@@ -124,7 +124,7 @@ async function findJamendo(query) {
             audioformat: "mp32",
             limit: 20
         },
-        timeout: 20000
+        timeout: 12000
     });
     const tracks = Array.isArray(data?.results) ? data.results : [];
     const ranked = tracks
@@ -150,7 +150,7 @@ async function findJamendo(query) {
 async function findInternetArchive(query) {
     // Restrict search to items declaring a Creative Commons or public-domain license.
     // Search broadly first; enforce licensing after metadata is retrieved so Archive query syntax does not hide valid candidates.
-    const searchQuery = `mediatype:audio AND (${query.split(/\\s+/).map(term => `"${term}"`).join(" AND ")})`;
+    const searchQuery = `mediatype:audio AND (${query.split(/\s+/).map(term => `"${term}"`).join(" AND ")})`;
     const { data } = await axios.get("https://archive.org/advancedsearch.php", {
         params: {
             q: searchQuery,
@@ -159,7 +159,7 @@ async function findInternetArchive(query) {
             page: 1,
             output: "json"
         },
-        timeout: 20000
+        timeout: 12000
     });
     const docs = Array.isArray(data?.response?.docs) ? data.response.docs : [];
     const ranked = docs.map(item => {
@@ -175,7 +175,7 @@ async function findInternetArchive(query) {
 
 
     const selected = ranked[0].item;
-    const { data: metadata } = await axios.get(`https://archive.org/metadata/${encodeURIComponent(selected.identifier)}`, { timeout: 20000 });
+    const { data: metadata } = await axios.get(`https://archive.org/metadata/${encodeURIComponent(selected.identifier)}`, { timeout: 12000 });
     const files = Array.isArray(metadata?.files) ? metadata.files : [];
     const audioFiles = files.filter(f => {
         const name = String(f.name || "").toLowerCase();
@@ -204,13 +204,13 @@ async function findWikimediaCommons(query) {
     const headers = { "User-Agent": "NexoraWhatsAppBot/1.0 (music search)" };
     const { data } = await axios.get("https://commons.wikimedia.org/w/api.php", {
         params: { action: "query", list: "search", srsearch: `filetype:audio ${query}`, srnamespace: 6, srlimit: 25, format: "json" },
-        headers, timeout: 20000
+        headers, timeout: 12000
     });
     const pages = Array.isArray(data?.query?.search) ? data.query.search : [];
     if (!pages.length) throw new Error("Wikimedia Commons returned no audio files");
     const { data: details } = await axios.get("https://commons.wikimedia.org/w/api.php", {
         params: { action: "query", titles: pages.map(p => p.title).filter(Boolean).join("|"), prop: "imageinfo", iiprop: "url|size|mime|extmetadata", format: "json" },
-        headers, timeout: 20000
+        headers, timeout: 12000
     });
     const strip = value => String(value || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
     const candidates = Object.values(details?.query?.pages || {}).map(page => {
