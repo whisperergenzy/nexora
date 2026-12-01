@@ -161,7 +161,7 @@ Commands live under `commands/` and are loaded dynamically. Command files may de
 - Cooldown
 - An `execute()` function
 
-Commands are organized by category, including admin, fun, general, group, info, owner, tools, and media modules. The `.music <song title and artist>` command attempts full-track downloads from multiple catalogs (Audius first, Jamendo fallback when its Client ID is configured). YouTube is used only as a search fallback, not as an audio-ripping source.
+Commands are organized by category, including admin, fun, general, group, info, owner, tools, and media modules. The `.music <song title and artist>` command attempts full-track downloads from multiple catalogs (Audius, Jamendo (when its Client ID is configured), then Internet Archive for openly licensed/public-domain items). YouTube is used only as a search fallback, not as an audio-ripping source.
 
 ## Permission hierarchy
 
