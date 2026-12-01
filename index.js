@@ -538,7 +538,7 @@ sock.ev.on("messages.update", async (updates) => {
                     console.log("[PAIRING] Missing phone in database/setup.json. Add the number and restart.");
                     return;
                 }
-                if (phone === "237612345678" || !/^\\d{7,15}$/.test(phone)) {
+                if (phone === "237612345678" || !/^\d{7,15}$/.test(phone)) {
                     console.log("[PAIRING] Invalid phone in database/setup.json. Use digits only, country code included (7–15 digits).");
                     return;
                 }
