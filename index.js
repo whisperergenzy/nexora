@@ -549,7 +549,7 @@ sock.ev.on("messages.update", async (updates) => {
                 const code = await sock.requestPairingCode(phone);
                 if (activeSock !== sock || sock.authState.creds.registered) return;
 
-                console.log("\\n======================");
+                console.log("\n======================");
                 console.log("PAIR CODE 👉", code);
                 console.log("======================\\n");
             } catch (err) {
