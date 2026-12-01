@@ -160,7 +160,7 @@ async function findInternetArchive(query) {
         const creator = Array.isArray(item.creator) ? item.creator.join(" ") : (item.creator || "");
         const license = String(item.licenseurl || "");
         const rights = String(item.rights || "");
-        const allowed = /creativecommons\\.org\\/(?:licenses|publicdomain)|creativecommons\\.org\\/publicdomain/i.test(license) ||
+        const allowed = /creativecommons\.org\\/(?:licenses|publicdomain)|creativecommons\.org\\/publicdomain/i.test(license) ||
             /public domain|creative commons/i.test(rights);
         return { item, creator, allowed, score: scoreTrack(query, item.title || "", creator) };
     }).filter(x => x.allowed && x.item.identifier && x.score >= MIN_CONFIDENCE)
@@ -176,8 +176,8 @@ async function findInternetArchive(query) {
         return /\\.(mp3|ogg|wav|m4a|flac)$/.test(name) && Number(f.size || 0) > 2048 &&
             Number(f.size || 0) <= MAX_AUDIO_BYTES;
     }).sort((a,b) => {
-        const aMp3 = /\\.mp3$/i.test(a.name) ? 1 : 0;
-        const bMp3 = /\\.mp3$/i.test(b.name) ? 1 : 0;
+        const aMp3 = /\.mp3$/i.test(a.name) ? 1 : 0;
+        const bMp3 = /\.mp3$/i.test(b.name) ? 1 : 0;
         return bMp3-aMp3;
     });
     if (!audioFiles.length) throw new Error("Internet Archive item has no supported downloadable audio file within size limit");
@@ -201,7 +201,7 @@ module.exports = {
     category: "media",
     permission: "sudo",
     usage: ".music <song title and artist>",
-    minArgs: 1,
+    minArgs: 0,
 
     execute: async (sock, msg, args = []) => {
         const jid = msg.key.remoteJid;
@@ -230,7 +230,7 @@ module.exports = {
         if (!result) {
             const youtubeSearch = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
             return sock.sendMessage(jid, {
-                text: `❌ No downloadable full track found in enabled sources (Audius, Jamendo, Internet Archive).\\nYouTube search for identification: ${youtubeSearch}\\n\\n${failures.join("\\n")}`
+                text: `❌ No downloadable full track found in enabled sources (Audius, Jamendo, Internet Archive).\nYouTube search for identification: ${youtubeSearch}\n\n${failures.join("\n")}`
             });
         }
 
@@ -245,7 +245,7 @@ module.exports = {
             const minutes = Math.floor(result.duration / 60);
             const seconds = Math.round(result.duration % 60).toString().padStart(2, "0");
             await sock.sendMessage(jid, {
-                text: `🎵 ${result.title} — ${result.artist}\\n💿 ${result.album}\\n⏱️ Full track (${minutes}:${seconds})\\n📥 Source: ${result.source}`
+                text: `🎵 ${result.title} — ${result.artist}\n💿 ${result.album}\n⏱️ Full track (${minutes}:${seconds})\n📥 Source: ${result.source}`
             });
         } catch (error) {
             console.error("[MUSIC SEND] Failed to send track:", error.message);
