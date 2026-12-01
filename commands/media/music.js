@@ -21,6 +21,14 @@ function cleanTokens(value = "") {
         .filter(Boolean);
 }
 
+function searchVariants(query = "") {
+    const words = String(query).trim().split(/\\s+/).filter(Boolean);
+    const variants = [String(query).trim()];
+    if (words.length >= 3) variants.push(words.slice(0, -1).join(" "));
+    if (words.length >= 2) variants.push(words.slice(1).join(" "));
+    return [...new Set(variants)].filter(Boolean);
+}
+
 function scoreTrack(query, title, artist) {
     const qTokens = cleanTokens(query);
     const titleTokens = cleanTokens(title);
