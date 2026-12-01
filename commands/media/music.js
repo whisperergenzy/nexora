@@ -144,7 +144,8 @@ async function findJamendo(query) {
 
 async function findInternetArchive(query) {
     // Restrict search to items declaring a Creative Commons or public-domain license.
-    // Search broadly first; enforce licensing after metadata is retrieved so Archive query syntax does not hide valid candidates.\n    const searchQuery = `mediatype:audio AND (${query})`;
+    // Search broadly first; enforce licensing after metadata is retrieved so Archive query syntax does not hide valid candidates.
+    const searchQuery = `mediatype:audio AND (${query})`;
     const { data } = await axios.get("https://archive.org/advancedsearch.php", {
         params: {
             q: searchQuery,
