@@ -142,6 +142,58 @@ async function findJamendo(query) {
     };
 }
 
+async function findInternetArchive(query) {
+    // Restrict search to items declaring a Creative Commons or public-domain license.
+    const searchQuery = `mediatype:audio AND (${query}) AND (licenseurl:*creativecommons.org* OR licenseurl:*publicdomain*)`;
+    const { data } = await axios.get("https://archive.org/advancedsearch.php", {
+        params: {
+            q: searchQuery,
+            fl: ["identifier", "title", "creator", "licenseurl", "rights"],
+            rows: 15,
+            page: 1,
+            output: "json"
+        },
+        timeout: 20000
+    });
+    const docs = Array.isArray(data?.response?.docs) ? data.response.docs : [];
+    const ranked = docs.map(item => {
+        const creator = Array.isArray(item.creator) ? item.creator.join(" ") : (item.creator || "");
+        const license = String(item.licenseurl || "");
+        const rights = String(item.rights || "");
+        const allowed = /creativecommons\\.org\\/(?:licenses|publicdomain)|creativecommons\\.org\\/publicdomain/i.test(license) ||
+            /public domain|creative commons/i.test(rights);
+        return { item, creator, allowed, score: scoreTrack(query, item.title || "", creator) };
+    }).filter(x => x.allowed && x.item.identifier && x.score >= MIN_CONFIDENCE)
+      .sort((a,b) => b.score - a.score);
+    if (!ranked.length) throw new Error("Internet Archive found no clearly licensed match");
+    if (ranked[1] && ranked[0].score - ranked[1].score < 0.04) throw new Error("Internet Archive results ambiguous");
+
+    const selected = ranked[0].item;
+    const { data: metadata } = await axios.get(`https://archive.org/metadata/${encodeURIComponent(selected.identifier)}`, { timeout: 20000 });
+    const files = Array.isArray(metadata?.files) ? metadata.files : [];
+    const audioFiles = files.filter(f => {
+        const name = String(f.name || "").toLowerCase();
+        return /\\.(mp3|ogg|wav|m4a|flac)$/.test(name) && Number(f.size || 0) > 2048 &&
+            Number(f.size || 0) <= MAX_AUDIO_BYTES;
+    }).sort((a,b) => {
+        const aMp3 = /\\.mp3$/i.test(a.name) ? 1 : 0;
+        const bMp3 = /\\.mp3$/i.test(b.name) ? 1 : 0;
+        return bMp3-aMp3;
+    });
+    if (!audioFiles.length) throw new Error("Internet Archive item has no supported downloadable audio file within size limit");
+    const file = audioFiles[0];
+    const url = `https://archive.org/download/${encodeURIComponent(selected.identifier)}/${file.name.split("/").map(encodeURIComponent).join("/")}`;
+    const downloaded = await downloadAudio(url);
+    return {
+        ...downloaded,
+        title: selected.title || query,
+        artist: ranked[0].creator || "Unknown artist",
+        album: "Internet Archive",
+        duration: 0,
+        source: "Internet Archive"
+    };
+}
+
 module.exports = {
     name: "music",
     aliases: ["song"],
@@ -159,7 +211,8 @@ module.exports = {
         await sock.sendMessage(jid, { text: `🔎 Searching music catalogs: ${query}` });
         const sources = [
             { name: "Audius", run: () => findAudius(query, process.env.AUDIUS_API_KEY ? { "x-api-key": process.env.AUDIUS_API_KEY } : {}) },
-            { name: "Jamendo", run: () => findJamendo(query) }
+            { name: "Jamendo", run: () => findJamendo(query) },
+            { name: "Internet Archive", run: () => findInternetArchive(query) }
         ];
         let result;
         const failures = [];
@@ -177,7 +230,7 @@ module.exports = {
         if (!result) {
             const youtubeSearch = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
             return sock.sendMessage(jid, {
-                text: `❌ No downloadable full track found in enabled sources (Audius, Jamendo).\\nYouTube search for identification: ${youtubeSearch}\\n\\n${failures.join("\\n")}`
+                text: `❌ No downloadable full track found in enabled sources (Audius, Jamendo, Internet Archive).\\nYouTube search for identification: ${youtubeSearch}\\n\\n${failures.join("\\n")}`
             });
         }
 
