@@ -160,7 +160,7 @@ async function findInternetArchive(query) {
         const creator = Array.isArray(item.creator) ? item.creator.join(" ") : (item.creator || "");
         const license = String(item.licenseurl || "");
         const rights = String(item.rights || "");
-        const allowed = /creativecommons\.org\\/(?:licenses|publicdomain)|creativecommons\.org\\/publicdomain/i.test(license) ||
+        const allowed = /creativecommons\.org\/(?:licenses|publicdomain)|creativecommons\.org\/publicdomain/i.test(license) ||
             /public domain|creative commons/i.test(rights);
         return { item, creator, allowed, score: scoreTrack(query, item.title || "", creator) };
     }).filter(x => x.allowed && x.item.identifier && x.score >= MIN_CONFIDENCE)
@@ -173,7 +173,7 @@ async function findInternetArchive(query) {
     const files = Array.isArray(metadata?.files) ? metadata.files : [];
     const audioFiles = files.filter(f => {
         const name = String(f.name || "").toLowerCase();
-        return /\\.(mp3|ogg|wav|m4a|flac)$/.test(name) && Number(f.size || 0) > 2048 &&
+        return /\.(mp3|ogg|wav|m4a|flac)$/.test(name) && Number(f.size || 0) > 2048 &&
             Number(f.size || 0) <= MAX_AUDIO_BYTES;
     }).sort((a,b) => {
         const aMp3 = /\.mp3$/i.test(a.name) ? 1 : 0;
