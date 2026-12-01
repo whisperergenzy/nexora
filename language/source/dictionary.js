@@ -54,7 +54,7 @@ module.exports = {
   "leave": "Make the bot leave the current group",
   "lock": "Lock a message type",
   "memory": "Show current memory usage",
-  "music": "Search songs and send a playable preview",
+  "music": "Search multiple music catalogs and send permitted full-track downloads",
   "menu": "✦ NEXORA • Command Center ✦",
   "messageCache": "No description.",
   "moderation": "No description.",
