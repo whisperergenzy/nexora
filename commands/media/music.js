@@ -42,7 +42,7 @@ function scoreTrack(query, title, artist) {
         (artistTokens.length ? artistMatched / artistTokens.length : 0) * 0.20;
     if (normalize(title) === normalize(query)) score += 0.12;
     if (artistTokens.length && artistTokens.every(t => qSet.has(t))) score += 0.12;
-    score -= titleTokens.filter(t => !qSet.has(t)).length * 0.05;
+    // Do not penalize title-only matches when the query also includes an artist name.
     return Math.max(0, Math.min(1, score));
 }
 
@@ -80,7 +80,7 @@ function getMimeAndExtension(contentType = "") {
 async function findAudius(query, headers) {
     const { data } = await axios.get(`${AUDIUS_API}/tracks/search`, {
         params: { query, limit: 15, only_downloadable: "true" },
-        headers, timeout: 20000
+        headers, timeout: 12000
     });
     const tracks = Array.isArray(data?.data) ? data.data : [];
     const deduped = [];
@@ -99,10 +99,7 @@ async function findAudius(query, headers) {
         score: scoreTrack(query, track.title, track.user?.name || track.artist?.name)
     })).sort((a, b) => b.score - a.score);
     if (!ranked.length) throw new Error("Audius returned no downloadable candidates");
-    if (ranked[0].score < MIN_CONFIDENCE ||
-        (ranked[1] && ranked[0].score - ranked[1].score < 0.04)) {
-        throw new Error("Audius results were ambiguous");
-    }
+    if (ranked[0].score < 0.30) throw new Error("Audius results did not match the query well enough");
     const selected = ranked[0];
     const file = await downloadAudio(`${AUDIUS_API}/tracks/${encodeURIComponent(selected.track.id)}/download`, headers);
     return {
@@ -153,7 +150,7 @@ async function findJamendo(query) {
 async function findInternetArchive(query) {
     // Restrict search to items declaring a Creative Commons or public-domain license.
     // Search broadly first; enforce licensing after metadata is retrieved so Archive query syntax does not hide valid candidates.
-    const searchQuery = `mediatype:audio AND (${query})`;
+    const searchQuery = `mediatype:audio AND (${query.split(/\\s+/).map(term => `"${term}"`).join(" AND ")})`;
     const { data } = await axios.get("https://archive.org/advancedsearch.php", {
         params: {
             q: searchQuery,
@@ -175,7 +172,7 @@ async function findInternetArchive(query) {
     }).filter(x => x.allowed && x.item.identifier && x.score >= MIN_CONFIDENCE)
       .sort((a,b) => b.score - a.score);
     if (!ranked.length) throw new Error("Internet Archive found no clearly licensed match");
-    if (ranked[1] && ranked[0].score - ranked[1].score < 0.04) throw new Error("Internet Archive results ambiguous");
+
 
     const selected = ranked[0].item;
     const { data: metadata } = await axios.get(`https://archive.org/metadata/${encodeURIComponent(selected.identifier)}`, { timeout: 20000 });
@@ -230,7 +227,7 @@ async function findWikimediaCommons(query) {
         return { info, title, artist: artist || "Unknown artist", license, licenseUrl, score: scoreTrack(query, title, artist) };
     }).filter(Boolean).sort((a, b) => b.score - a.score);
     if (!candidates.length || candidates[0].score < MIN_CONFIDENCE) throw new Error("Wikimedia Commons has no clearly licensed downloadable audio match");
-    if (candidates[1] && candidates[0].score - candidates[1].score < 0.04) throw new Error("Wikimedia Commons results were ambiguous");
+
     const selected = candidates[0], file = await downloadAudio(selected.info.url, headers);
     return { ...file, title: selected.title || query, artist: selected.artist, album: "Wikimedia Commons", duration: 0, source: "Wikimedia Commons", license: selected.license || "Free license / public domain", licenseUrl: selected.licenseUrl, attribution: selected.artist };
 }
