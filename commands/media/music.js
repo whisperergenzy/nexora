@@ -48,7 +48,7 @@ function formatResults(tracks) {
 module.exports = {
     name: "music",
     aliases: ["song"],
-    description: "Search songs and send a playable preview",
+    description: "Search songs, send a preview, and provide full-song listening links",
     category: "media",
     permission: "sudo",
     usage: ".music <song title and artist>",
@@ -118,8 +118,12 @@ module.exports = {
                 ptt: false,
                 fileName: `${track.title}.mp3`
             });
+            const fullTrackQuery = encodeURIComponent(`${track.title} ${track.artist.name}`);
+            const spotifySearchUrl = `https://open.spotify.com/search/${fullTrackQuery}`;
+            const youtubeSearchUrl = `https://www.youtube.com/results?search_query=${fullTrackQuery}`;
+
             await sock.sendMessage(jid, {
-                text: `🎵 ${track.title} — ${track.artist.name}\n💿 ${track.album?.title || "Album unavailable"}\n⏱️ Preview (up to 30 seconds)\n🔗 ${track.link}`
+                text: `🎵 ${track.title} — ${track.artist.name}\n💿 ${track.album?.title || "Album unavailable"}\n⏱️ Preview (up to 30 seconds)\n🎧 Full song links:\nSpotify: ${spotifySearchUrl}\nYouTube: ${youtubeSearchUrl}\n🔗 Deezer: ${track.link}`
             });
         } catch (error) {
             console.error("[MUSIC SEARCH/PLAY] Error:", error.message);
