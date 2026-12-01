@@ -130,6 +130,7 @@ module.exports = {
   "findcmd": "Buscar un comando por nombre",
   "groups": "Listar todos los grupos de WhatsApp en los que participa el bot, incluyendo sus JID.",
   "hash": "Generar el hash de un texto",
+  "music": "Buscar una canción y enviar una vista previa de audio reproducible",
   "logs": "Ver los registros recientes del bot",
   "password": "Generar una contraseña segura",
   "poll": "Crear una encuesta en el grupo",
