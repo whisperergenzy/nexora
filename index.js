@@ -1,5 +1,5 @@
 const { t } = require("./lib/lang");
-const { default: makeWASocket, useMultiFileAuthState, DisconnectReason } = require("@whiskeysockets/baileys");
+const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestWaWebVersion } = require("@whiskeysockets/baileys");
 const pino = require("pino");
 const fs = require("fs");
 const { loadCommands, loadPluginCommands, handleMessage } = require("./handler");
@@ -114,7 +114,17 @@ async function startBot() {
     const { state, saveCreds } = await useMultiFileAuthState("./session");
         if (shuttingDown) return;
 
+        // Resolve the current WhatsApp Web client revision instead of relying
+        // on Baileys' bundled default, which may be rejected with HTTP 405.
+        const waVersionResult = await fetchLatestWaWebVersion();
+        if (!waVersionResult.isLatest) {
+            console.warn("[WHATSAPP VERSION] Failed to fetch current WhatsApp Web version; fallback may be rejected:", waVersionResult.error?.message || "unknown error");
+        } else {
+            console.log("[WHATSAPP VERSION] Using fetched version:", waVersionResult.version.join("."));
+        }
+
         sock = makeWASocket({
+            version: waVersionResult.version,
             auth: state,
             printQRInTerminal: false,
             logger: pino({ level: process.env.BAILEYS_LOG_LEVEL || "warn" })
