@@ -18,8 +18,6 @@ function scoreTrack(query, track) {
     if (!qTokens.length || !titleTokens.length) return 0;
 
     const qSet = new Set(qTokens);
-    const titleSet = new Set(titleTokens);
-    const artistSet = new Set(artistTokens);
 
     const titleMatched = titleTokens.filter(token => qSet.has(token)).length;
     const artistMatched = artistTokens.filter(token => qSet.has(token)).length;
@@ -36,7 +34,7 @@ function scoreTrack(query, track) {
     let score = titleCoverage * 0.48 + titleQueryCoverage * 0.28 + artistCoverage * 0.24;
     if (hasExactTitle) score += 0.16;
     if (artistFullySpecified) score += 0.14;
-    if (albumMatchesTitle) score += 0.04;
+    if (albumMatchesTitle) score += 0.10;
     score -= remixPenalty;
     return Math.max(0, Math.min(1, score));
 }
