@@ -123,7 +123,7 @@ TMDB_API_KEY=your_key_here
 GROO_API_KEY=your_key_here
 ```
 
-Never commit real API keys or authentication credentials.
+You can also configure integrations from WhatsApp using the owner-only `.env` command: `.env set KEY VALUE`, `.env status`, `.env remove KEY`, and `.env guide JAMENDO_CLIENT_ID`. Jamendo requires a developer Client ID. Never commit real API keys or authentication credentials.
 
 ## Project structure
 
@@ -161,7 +161,7 @@ Commands live under `commands/` and are loaded dynamically. Command files may de
 - Cooldown
 - An `execute()` function
 
-Commands are organized by category, including admin, fun, general, group, info, owner, tools, and media modules. The `.music <song title and artist>` command searches for a close Deezer match and sends a playable preview when available; previews are limited to up to 30 seconds and are not full-track streaming.
+Commands are organized by category, including admin, fun, general, group, info, owner, tools, and media modules. The `.music <song title and artist>` command attempts full-track downloads from multiple catalogs (Audius first, Jamendo fallback when its Client ID is configured). YouTube is used only as a search fallback, not as an audio-ripping source.
 
 ## Permission hierarchy
 
