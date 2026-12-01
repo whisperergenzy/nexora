@@ -267,7 +267,8 @@ module.exports = {
                 ["SoundCloud", \`https://soundcloud.com/search/sounds?q=\${encoded}\`],
                 ["Audius", \`https://audius.co/search/\${encoded}\`],
                 ["Jamendo", \`https://www.jamendo.com/search?q=\${encoded}\`],
-                ["Internet Archive", \`https://archive.org/search?query=\${encoded}\`]
+                ["Internet Archive", \`https://archive.org/search?query=\${encoded}\`],
+                ["Wikimedia Commons", \`https://commons.wikimedia.org/w/index.php?search=\${encoded}+filetype%3Aaudio\`]
             ];
             const shortFailures = failures.map(message => message.replace(/Request failed with status code \d+/g, "Provider request failed"));
             const linkText = links.map(([name, url]) => \`• \${name}: \${url}\`).join("\n");
