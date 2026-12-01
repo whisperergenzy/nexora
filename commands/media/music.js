@@ -194,6 +194,38 @@ async function findInternetArchive(query) {
     };
 }
 
+async function findWikimediaCommons(query) {
+    const headers = { "User-Agent": "NexoraWhatsAppBot/1.0 (music search)" };
+    const { data } = await axios.get("https://commons.wikimedia.org/w/api.php", {
+        params: { action: "query", list: "search", srsearch: `filetype:audio ${query}`, srnamespace: 6, srlimit: 25, format: "json" },
+        headers, timeout: 20000
+    });
+    const pages = Array.isArray(data?.query?.search) ? data.query.search : [];
+    if (!pages.length) throw new Error("Wikimedia Commons returned no audio files");
+    const { data: details } = await axios.get("https://commons.wikimedia.org/w/api.php", {
+        params: { action: "query", titles: pages.map(p => p.title).filter(Boolean).join("|"), prop: "imageinfo", iiprop: "url|size|mime|extmetadata", format: "json" },
+        headers, timeout: 20000
+    });
+    const strip = value => String(value || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+    const candidates = Object.values(details?.query?.pages || {}).map(page => {
+        const info = page.imageinfo?.[0], metadata = info?.extmetadata;
+        if (!info?.url || !metadata) return null;
+        const url = String(info.url), mime = String(info.mime || "").toLowerCase();
+        if (!/^https?:\/\//i.test(url) || !mime.startsWith("audio/")) return null;
+        if (Number(info.size || 0) <= 2048 || Number(info.size || 0) > MAX_AUDIO_BYTES) return null;
+        const license = strip(metadata.LicenseShortName?.value || metadata.License?.value || "");
+        const licenseUrl = String(metadata.LicenseUrl?.value || "");
+        if (!/(creativecommons\.org|public domain|publicdomain|\bCC0\b|\bCC BY\b)/i.test(`${license} ${licenseUrl}`)) return null;
+        const title = strip(metadata.ObjectName?.value || page.title.replace(/^File:/i, ""));
+        const artist = strip(metadata.Artist?.value || metadata.Author?.value || "");
+        return { info, title, artist: artist || "Unknown artist", license, licenseUrl, score: scoreTrack(query, title, artist) };
+    }).filter(Boolean).sort((a, b) => b.score - a.score);
+    if (!candidates.length || candidates[0].score < MIN_CONFIDENCE) throw new Error("Wikimedia Commons has no clearly licensed downloadable audio match");
+    if (candidates[1] && candidates[0].score - candidates[1].score < 0.04) throw new Error("Wikimedia Commons results were ambiguous");
+    const selected = candidates[0], file = await downloadAudio(selected.info.url);
+    return { ...file, title: selected.title || query, artist: selected.artist, album: "Wikimedia Commons", duration: 0, source: "Wikimedia Commons", license: selected.license || "Free license / public domain", licenseUrl: selected.licenseUrl, attribution: selected.artist };
+}
+
 module.exports = {
     name: "music",
     aliases: ["song"],
@@ -212,7 +244,8 @@ module.exports = {
         const sources = [
             { name: "Audius", run: () => findAudius(query, process.env.AUDIUS_API_KEY ? { "x-api-key": process.env.AUDIUS_API_KEY } : {}) },
             { name: "Jamendo", run: () => findJamendo(query) },
-            { name: "Internet Archive", run: () => findInternetArchive(query) }
+            { name: "Internet Archive", run: () => findInternetArchive(query) },
+            { name: "Wikimedia Commons", run: () => findWikimediaCommons(query) }
         ];
         let result;
         const failures = [];
@@ -253,7 +286,7 @@ module.exports = {
             const minutes = Math.floor(result.duration / 60);
             const seconds = Math.round(result.duration % 60).toString().padStart(2, "0");
             await sock.sendMessage(jid, {
-                text: `🎵 ${result.title} — ${result.artist}\n💿 ${result.album}\n⏱️ Full track (${minutes}:${seconds})\n📥 Source: ${result.source}`
+                text: `🎵 ${result.title} — ${result.artist}\n💿 ${result.album}\n⏱️ Full track (${minutes}:${seconds})\n📥 Source: ${result.source}${result.license ? `\n⚖️ License: ${result.license}${result.licenseUrl ? ` — ${result.licenseUrl}` : ""}` : ""}`
             });
         } catch (error) {
             console.error("[MUSIC SEND] Failed to send track:", error.message);
