@@ -251,8 +251,16 @@ module.exports = {
         const failures = [];
         for (const source of sources) {
             try {
-                await sock.sendMessage(jid, { text: `🔄 Trying ${source.name}...` });
-                result = await source.run();
+                await sock.sendMessage(jid, { text: `🔄 Trying ${source.name} (up to 15 seconds)...` });
+                // Each provider gets a real search/analysis window; slow sources time out and the next is tried.
+                let timeoutId;
+                const providerResult = await Promise.race([
+                    source.run(),
+                    new Promise((_, reject) => {
+                        timeoutId = setTimeout(() => reject(new Error("Provider exceeded 15-second search limit")), 15000);
+                    })
+                ]).finally(() => clearTimeout(timeoutId));
+                result = providerResult;
                 break;
             } catch (error) {
                 failures.push(`${source.name}: ${error.message}`);
