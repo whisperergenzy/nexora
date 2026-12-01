@@ -11,25 +11,34 @@ function normalize(value = "") {
 }
 
 function scoreTrack(query, track) {
-    const q = normalize(query);
-    const title = normalize(track.title);
-    const artist = normalize(track.artist?.name);
-    const combined = normalize(`${track.title} ${track.artist?.name}`);
-    if (!q || !title) return 0;
-    if (q === combined || q === normalize(`${track.artist?.name} ${track.title}`)) return 1;
-    if (q === title) return 0.96;
-    if (q === artist) return 0.82;
-    if (combined.includes(q)) return 0.90;
-    if (q.includes(title) && title.length > 3) return 0.86;
-    const tokens = q.split(" ").filter(Boolean);
-    const combinedTokens = new Set(combined.split(" "));
-    const titleTokens = new Set(title.split(" "));
-    const matched = tokens.filter(token => combinedTokens.has(token)).length;
-    const titleMatched = tokens.filter(token => titleTokens.has(token)).length;
-    return Math.max(
-        matched / tokens.length * 0.75,
-        titleMatched / tokens.length * 0.85
-    );
+    const qTokens = normalize(query).split(" ").filter(Boolean);
+    const titleTokens = normalize(track.title).split(" ").filter(Boolean);
+    const artistTokens = normalize(track.artist?.name).split(" ").filter(Boolean);
+    const albumTokens = normalize(track.album?.title).split(" ").filter(Boolean);
+    if (!qTokens.length || !titleTokens.length) return 0;
+
+    const qSet = new Set(qTokens);
+    const titleSet = new Set(titleTokens);
+    const artistSet = new Set(artistTokens);
+
+    const titleMatched = titleTokens.filter(token => qSet.has(token)).length;
+    const artistMatched = artistTokens.filter(token => qSet.has(token)).length;
+    const titleCoverage = titleMatched / titleTokens.length;
+    const artistCoverage = artistTokens.length ? artistMatched / artistTokens.length : 0;
+    const titleQueryCoverage = titleTokens.filter(token => qSet.has(token)).length / qTokens.length;
+    const hasExactTitle = normalize(query) === normalize(track.title);
+    const artistFullySpecified = artistTokens.length > 0 && artistTokens.every(token => qSet.has(token));
+    const extraTitleTokens = titleTokens.filter(token => !qSet.has(token)).length;
+    const remixPenalty = extraTitleTokens * 0.08;
+    const albumMatchesTitle = normalize(track.album?.title) === normalize(track.title);
+
+    // Explicit artist terms should resolve same-title tracks and album variants.
+    let score = titleCoverage * 0.48 + titleQueryCoverage * 0.28 + artistCoverage * 0.24;
+    if (hasExactTitle) score += 0.16;
+    if (artistFullySpecified) score += 0.14;
+    if (albumMatchesTitle) score += 0.04;
+    score -= remixPenalty;
+    return Math.max(0, Math.min(1, score));
 }
 
 function formatResults(tracks) {
