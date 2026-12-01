@@ -1,7 +1,8 @@
 const axios = require("axios");
 
 const AUDIUS_API = "https://api.audius.co/v1";
-const MIN_CONFIDENCE = 0.68;
+const JAMENDO_API = "https://api.jamendo.com/v3.0/tracks/";
+const MIN_CONFIDENCE = 0.62;
 const MAX_AUDIO_BYTES = 45 * 1024 * 1024;
 
 function normalize(value = "") {
@@ -13,50 +14,138 @@ function normalize(value = "") {
         .trim();
 }
 
-function cleanMusicTokens(value = "") {
+function cleanTokens(value = "") {
     return normalize(value)
         .replace(/\b(official|lyric|lyrics|video|audio|visualizer|music|hd|4k|ft|feat|featuring)\b/g, " ")
         .split(" ")
         .filter(Boolean);
 }
 
-function scoreTrack(query, track) {
-    const qTokens = cleanMusicTokens(query);
-    const titleTokens = cleanMusicTokens(track.title);
-    const artistTokens = cleanMusicTokens(track.user?.name || track.artist?.name);
+function scoreTrack(query, title, artist) {
+    const qTokens = cleanTokens(query);
+    const titleTokens = cleanTokens(title);
+    const artistTokens = cleanTokens(artist);
     if (!qTokens.length || !titleTokens.length) return 0;
-
     const qSet = new Set(qTokens);
-    const titleMatched = titleTokens.filter(token => qSet.has(token)).length;
-    const artistMatched = artistTokens.filter(token => qSet.has(token)).length;
-    const titleCoverage = titleMatched / titleTokens.length;
-    const artistCoverage = artistTokens.length ? artistMatched / artistTokens.length : 0;
-    const titleQueryCoverage = titleMatched / qTokens.length;
-    const exactTitle = normalize(query) === normalize(track.title) || normalize(query).includes(normalize(track.title));
-    const artistSpecified = artistTokens.length > 0 && artistTokens.every(token => qSet.has(token));
-    const extraTitleTokens = titleTokens.filter(token => !qSet.has(token)).length;
-
-    let score = titleCoverage * 0.52 + titleQueryCoverage * 0.28 + artistCoverage * 0.20;
-    if (exactTitle) score += 0.12;
-    if (artistSpecified) score += 0.12;
-    score -= extraTitleTokens * 0.055;
+    const titleMatched = titleTokens.filter(t => qSet.has(t)).length;
+    const artistMatched = artistTokens.filter(t => qSet.has(t)).length;
+    let score = (titleMatched / titleTokens.length) * 0.58 +
+        (titleMatched / qTokens.length) * 0.22 +
+        (artistTokens.length ? artistMatched / artistTokens.length : 0) * 0.20;
+    if (normalize(title) === normalize(query)) score += 0.12;
+    if (artistTokens.length && artistTokens.every(t => qSet.has(t))) score += 0.12;
+    score -= titleTokens.filter(t => !qSet.has(t)).length * 0.05;
     return Math.max(0, Math.min(1, score));
-}
-
-function formatResults(tracks) {
-    return tracks.slice(0, 5).map((track, i) =>
-        `${i + 1}. ${track.title} — ${track.user?.name || track.artist?.name || "Unknown artist"}`
-    ).join("\n");
 }
 
 function safeFilename(value = "track") {
     return String(value).replace(/[\\/:*?"<>|]+/g, "_").slice(0, 100) || "track";
 }
 
+async function downloadAudio(url, headers = {}) {
+    const response = await axios.get(url, {
+        responseType: "arraybuffer",
+        headers,
+        timeout: 60000,
+        maxContentLength: MAX_AUDIO_BYTES,
+        maxBodyLength: MAX_AUDIO_BYTES,
+        validateStatus: status => status === 200
+    });
+    const audio = Buffer.from(response.data);
+    if (audio.length < 2048) throw new Error("Audio payload too small");
+    const contentType = String(response.headers["content-type"] || "").toLowerCase();
+    const isAudio = contentType.includes("audio") || contentType.includes("octet-stream") ||
+        (audio[0] === 0xff && (audio[1] & 0xe0) === 0xe0) ||
+        (audio[0] === 0x49 && audio[1] === 0x44 && audio[2] === 0x33);
+    if (!isAudio) throw new Error("Source returned non-audio content");
+    return { audio, contentType };
+}
+
+function getMimeAndExtension(contentType = "") {
+    const type = contentType.toLowerCase();
+    if (type.includes("ogg")) return { mimetype: "audio/ogg", extension: "ogg" };
+    if (type.includes("wav")) return { mimetype: "audio/wav", extension: "wav" };
+    if (type.includes("mp4")) return { mimetype: "audio/mp4", extension: "m4a" };
+    return { mimetype: "audio/mpeg", extension: "mp3" };
+}
+
+async function findAudius(query, headers) {
+    const { data } = await axios.get(`${AUDIUS_API}/tracks/search`, {
+        params: { query, limit: 15, only_downloadable: "true" },
+        headers, timeout: 20000
+    });
+    const tracks = Array.isArray(data?.data) ? data.data : [];
+    const deduped = [];
+    const seen = new Set();
+    for (const track of tracks) {
+        const artist = track.user?.name || track.artist?.name || "";
+        if (!track?.id || !track.title || !artist) continue;
+        const key = [normalize(track.title), normalize(artist), Math.round(Number(track.duration || 0))].join("|");
+        if (seen.has(key)) continue;
+        seen.add(key);
+        deduped.push(track);
+    }
+    const ranked = deduped.map(track => ({
+        track,
+        artist: track.user?.name || track.artist?.name || "Unknown artist",
+        score: scoreTrack(query, track.title, track.user?.name || track.artist?.name)
+    })).sort((a, b) => b.score - a.score);
+    if (!ranked.length) throw new Error("Audius returned no downloadable candidates");
+    if (ranked[0].score < MIN_CONFIDENCE ||
+        (ranked[1] && ranked[0].score - ranked[1].score < 0.04)) {
+        throw new Error("Audius results were ambiguous");
+    }
+    const selected = ranked[0];
+    const file = await downloadAudio(`${AUDIUS_API}/tracks/${encodeURIComponent(selected.track.id)}/download`, headers);
+    return {
+        ...file,
+        title: selected.track.title,
+        artist: selected.artist,
+        album: selected.track.album?.name || selected.track.album?.title || "Album unavailable",
+        duration: Number(selected.track.duration || 0),
+        source: "Audius"
+    };
+}
+
+async function findJamendo(query) {
+    const clientId = process.env.JAMENDO_CLIENT_ID;
+    if (!clientId) throw new Error("Jamendo fallback skipped: JAMENDO_CLIENT_ID not configured");
+    const { data } = await axios.get(JAMENDO_API, {
+        params: {
+            client_id: clientId,
+            format: "json",
+            search: query,
+            audiodownload_allowed: true,
+            audioformat: "mp32",
+            limit: 20
+        },
+        timeout: 20000
+    });
+    const tracks = Array.isArray(data?.results) ? data.results : [];
+    const ranked = tracks
+        .filter(t => t.audiodownload_allowed === true || t.audiodownload_allowed === "true")
+        .filter(t => t.audiodownload && t.name && t.artist_name)
+        .map(t => ({ track: t, score: scoreTrack(query, t.name, t.artist_name) }))
+        .sort((a, b) => b.score - a.score);
+    if (!ranked.length || ranked[0].score < MIN_CONFIDENCE) {
+        throw new Error("Jamendo has no permitted downloadable match");
+    }
+    const selected = ranked[0].track;
+    const file = await downloadAudio(selected.audiodownload);
+    return {
+        ...file,
+        title: selected.name,
+        artist: selected.artist_name,
+        album: selected.album_name || "Album unavailable",
+        duration: Number(selected.duration || 0),
+        source: "Jamendo"
+    };
+}
+
 module.exports = {
     name: "music",
     aliases: ["song"],
-    description: "Search and send full downloadable tracks from Audius",
+    description: "Search multiple catalogs and send permitted full-track downloads",
     category: "media",
     permission: "sudo",
     usage: ".music <song title and artist>",
@@ -65,103 +154,49 @@ module.exports = {
     execute: async (sock, msg, args = []) => {
         const jid = msg.key.remoteJid;
         const query = args.join(" ").trim();
-        if (!query) {
-            return sock.sendMessage(jid, { text: "Usage: .music <song title and artist>" });
+        if (!query) return sock.sendMessage(jid, { text: "Usage: .music <song title and artist>" });
+
+        await sock.sendMessage(jid, { text: `🔎 Searching music catalogs: ${query}` });
+        const sources = [
+            { name: "Audius", run: () => findAudius(query, process.env.AUDIUS_API_KEY ? { "x-api-key": process.env.AUDIUS_API_KEY } : {}) },
+            { name: "Jamendo", run: () => findJamendo(query) }
+        ];
+        let result;
+        const failures = [];
+        for (const source of sources) {
+            try {
+                await sock.sendMessage(jid, { text: `🔄 Trying ${source.name}...` });
+                result = await source.run();
+                break;
+            } catch (error) {
+                failures.push(`${source.name}: ${error.message}`);
+                console.warn(`[MUSIC] ${source.name} failed:`, error.message);
+            }
+        }
+
+        if (!result) {
+            const youtubeSearch = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+            return sock.sendMessage(jid, {
+                text: `❌ No downloadable full track found in enabled sources (Audius, Jamendo).\\nYouTube search for identification: ${youtubeSearch}\\n\\n${failures.join("\\n")}`
+            });
         }
 
         try {
-            await sock.sendMessage(jid, { text: `🔎 Searching Audius for downloadable full tracks: ${query}` });
-            const headers = process.env.AUDIUS_API_KEY
-                ? { "x-api-key": process.env.AUDIUS_API_KEY }
-                : {};
-            const { data } = await axios.get(`${AUDIUS_API}/tracks/search`, {
-                params: { query, limit: 15, only_downloadable: "true" },
-                headers,
-                timeout: 20000
-            });
-            const tracks = Array.isArray(data?.data) ? data.data : [];
-            const candidates = tracks.filter(track =>
-                track?.id && track.title && (track.user?.name || track.artist?.name)
-            );
-
-            // Audius may return the same upload more than once. Collapse identical
-            // title/uploader/duration entries so duplicates do not trigger ambiguity.
-            const uniqueCandidates = [];
-            const seenTracks = new Set();
-            for (const track of candidates) {
-                const key = [
-                    normalize(track.title),
-                    normalize(track.user?.name || track.artist?.name),
-                    Math.round(Number(track.duration || 0))
-                ].join("|");
-                if (seenTracks.has(key)) continue;
-                seenTracks.add(key);
-                uniqueCandidates.push(track);
-            }
-
-            if (!candidates.length) {
-                return sock.sendMessage(jid, {
-                    text: `No downloadable full tracks found for "${query}" on Audius. Try a different query.`
-                });
-            }
-
-            const ranked = uniqueCandidates
-                .map(track => ({ track, score: scoreTrack(query, track) }))
-                .sort((a, b) => b.score - a.score);
-
-            const best = ranked[0];
-            const runnerUp = ranked[1];
-            const confident = best.score >= MIN_CONFIDENCE &&
-                (!runnerUp || best.score - runnerUp.score >= 0.045);
-
-            if (!confident) {
-                return sock.sendMessage(jid, {
-                    text: `⚠️ Multiple possible Audius matches. Add the artist or album so I don't send the wrong track.\n\n${formatResults(ranked.map(x => x.track))}`
-                });
-            }
-
-            const track = best.track;
-            const downloadUrl = `${AUDIUS_API}/tracks/${encodeURIComponent(track.id)}/download`;
-            const downloadResponse = await axios.get(downloadUrl, {
-                responseType: "arraybuffer",
-                headers,
-                timeout: 60000,
-                maxContentLength: MAX_AUDIO_BYTES,
-                maxBodyLength: MAX_AUDIO_BYTES,
-                validateStatus: status => status === 200
-            });
-            const audio = Buffer.from(downloadResponse.data);
-            if (audio.length < 2048) throw new Error("Downloaded track was too small to be valid audio.");
-
-            const contentType = String(downloadResponse.headers["content-type"] || "").toLowerCase();
-            const isAudio = contentType.includes("audio") || contentType.includes("octet-stream") ||
-                (audio[0] === 0xff && (audio[1] & 0xe0) === 0xe0) ||
-                (audio[0] === 0x49 && audio[1] === 0x44 && audio[2] === 0x33); // ID3
-            if (!isAudio) throw new Error(`Audius download endpoint returned non-audio content: ${contentType}`);
-
-            const extension = contentType.includes("ogg") ? "ogg" :
-                contentType.includes("wav") ? "wav" :
-                contentType.includes("mp4") ? "m4a" : "mp3";
-            const artist = track.user?.name || track.artist?.name || "Unknown artist";
-            const album = track.album?.name || track.album?.title || "Album unavailable";
-            const filename = safeFilename(`${track.title} - ${artist}`) + `.${extension}`;
-
+            const { mimetype, extension } = getMimeAndExtension(result.contentType);
             await sock.sendMessage(jid, {
-                audio,
-                mimetype: contentType.includes("ogg") ? "audio/ogg" :
-                    contentType.includes("wav") ? "audio/wav" :
-                    contentType.includes("mp4") ? "audio/mp4" : "audio/mpeg",
+                audio: result.audio,
+                mimetype,
                 ptt: false,
-                fileName: filename
+                fileName: `${safeFilename(`${result.title} - ${result.artist}`)}.${extension}`
             });
+            const minutes = Math.floor(result.duration / 60);
+            const seconds = Math.round(result.duration % 60).toString().padStart(2, "0");
             await sock.sendMessage(jid, {
-                text: `🎵 ${track.title} — ${artist}\n💿 ${album}\n⏱️ Full track (${Math.round(Number(track.duration || 0) / 60)}:${String(Math.round(Number(track.duration || 0) % 60)).padStart(2, "0")})\n📥 Source: Audius`
+                text: `🎵 ${result.title} — ${result.artist}\\n💿 ${result.album}\\n⏱️ Full track (${minutes}:${seconds})\\n📥 Source: ${result.source}`
             });
         } catch (error) {
-            console.error("[MUSIC SEARCH/DOWNLOAD] Error:", error.message);
-            await sock.sendMessage(jid, {
-                text: "Full-track search or download failed. Audius may not have a downloadable track for this query, or the file may exceed WhatsApp's supported upload size."
-            });
+            console.error("[MUSIC SEND] Failed to send track:", error.message);
+            await sock.sendMessage(jid, { text: "Found a full track, but WhatsApp couldn't send it. The audio may be too large or in an unsupported format." });
         }
     }
 };
