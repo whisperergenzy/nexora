@@ -15,7 +15,7 @@ function normalize(value = "") {
 
 function cleanMusicTokens(value = "") {
     return normalize(value)
-        .replace(/\\b(official|lyric|lyrics|video|audio|visualizer|music|hd|4k|ft|feat|featuring)\\b/g, " ")
+        .replace(/\b(official|lyric|lyrics|video|audio|visualizer|music|hd|4k|ft|feat|featuring)\b/g, " ")
         .split(" ")
         .filter(Boolean);
 }
