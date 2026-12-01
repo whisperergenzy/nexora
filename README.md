@@ -161,7 +161,7 @@ Commands live under `commands/` and are loaded dynamically. Command files may de
 - Cooldown
 - An `execute()` function
 
-Commands are organized by category, including admin, fun, general, group, info, owner, and tools modules.
+Commands are organized by category, including admin, fun, general, group, info, owner, tools, and media modules. The `.music <song title and artist>` command searches for a close Deezer match and sends a playable preview when available; previews are limited to up to 30 seconds and are not full-track streaming.
 
 ## Permission hierarchy
 
