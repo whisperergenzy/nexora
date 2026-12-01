@@ -1,10 +1,13 @@
 const axios = require("axios");
-const MIN_CONFIDENCE = 0.72;
+
+const AUDIUS_API = "https://api.audius.co/v1";
+const MIN_CONFIDENCE = 0.68;
+const MAX_AUDIO_BYTES = 45 * 1024 * 1024;
 
 function normalize(value = "") {
     return String(value)
         .normalize("NFD")
-        .replace(/\p{Diacritic}/gu, "")
+        .replace(/\\p{Diacritic}/gu, "")
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, " ")
         .trim();
@@ -13,42 +16,40 @@ function normalize(value = "") {
 function scoreTrack(query, track) {
     const qTokens = normalize(query).split(" ").filter(Boolean);
     const titleTokens = normalize(track.title).split(" ").filter(Boolean);
-    const artistTokens = normalize(track.artist?.name).split(" ").filter(Boolean);
-    const albumTokens = normalize(track.album?.title).split(" ").filter(Boolean);
+    const artistTokens = normalize(track.user?.name || track.artist?.name).split(" ").filter(Boolean);
     if (!qTokens.length || !titleTokens.length) return 0;
 
     const qSet = new Set(qTokens);
-
     const titleMatched = titleTokens.filter(token => qSet.has(token)).length;
     const artistMatched = artistTokens.filter(token => qSet.has(token)).length;
     const titleCoverage = titleMatched / titleTokens.length;
     const artistCoverage = artistTokens.length ? artistMatched / artistTokens.length : 0;
-    const titleQueryCoverage = titleTokens.filter(token => qSet.has(token)).length / qTokens.length;
-    const hasExactTitle = normalize(query) === normalize(track.title);
-    const artistFullySpecified = artistTokens.length > 0 && artistTokens.every(token => qSet.has(token));
+    const titleQueryCoverage = titleMatched / qTokens.length;
+    const exactTitle = normalize(query) === normalize(track.title);
+    const artistSpecified = artistTokens.length > 0 && artistTokens.every(token => qSet.has(token));
     const extraTitleTokens = titleTokens.filter(token => !qSet.has(token)).length;
-    const remixPenalty = extraTitleTokens * 0.08;
-    const albumMatchesTitle = normalize(track.album?.title) === normalize(track.title);
 
-    // Explicit artist terms should resolve same-title tracks and album variants.
-    let score = titleCoverage * 0.48 + titleQueryCoverage * 0.28 + artistCoverage * 0.24;
-    if (hasExactTitle) score += 0.16;
-    if (artistFullySpecified) score += 0.14;
-    if (albumMatchesTitle) score += 0.10;
-    score -= remixPenalty;
+    let score = titleCoverage * 0.52 + titleQueryCoverage * 0.28 + artistCoverage * 0.20;
+    if (exactTitle) score += 0.12;
+    if (artistSpecified) score += 0.12;
+    score -= extraTitleTokens * 0.055;
     return Math.max(0, Math.min(1, score));
 }
 
 function formatResults(tracks) {
     return tracks.slice(0, 5).map((track, i) =>
-        `${i + 1}. ${track.title} — ${track.artist?.name || "Unknown artist"} (${track.album?.title || "Unknown album"})`
-    ).join("\n");
+        `${i + 1}. ${track.title} — ${track.user?.name || track.artist?.name || "Unknown artist"}`
+    ).join("\\n");
+}
+
+function safeFilename(value = "track") {
+    return String(value).replace(/[\\/:*?"<>|]+/g, "_").slice(0, 100) || "track";
 }
 
 module.exports = {
     name: "music",
     aliases: ["song"],
-    description: "Search songs, send a preview, and provide full-song listening links",
+    description: "Search and send full downloadable tracks from Audius",
     category: "media",
     permission: "sudo",
     usage: ".music <song title and artist>",
@@ -62,73 +63,82 @@ module.exports = {
         }
 
         try {
-            await sock.sendMessage(jid, { text: `🔎 Searching music: ${query}` });
-            const { data } = await axios.get("https://api.deezer.com/search", {
-                params: { q: query, limit: 10 },
-                timeout: 15000
+            await sock.sendMessage(jid, { text: `🔎 Searching Audius for downloadable full tracks: ${query}` });
+            const headers = process.env.AUDIUS_API_KEY
+                ? { "x-api-key": process.env.AUDIUS_API_KEY }
+                : {};
+            const { data } = await axios.get(`${AUDIUS_API}/tracks/search`, {
+                params: { query, limit: 15, only_downloadable: "true" },
+                headers,
+                timeout: 20000
             });
             const tracks = Array.isArray(data?.data) ? data.data : [];
-            if (!tracks.length) {
+            const candidates = tracks.filter(track =>
+                track?.id && track.title && (track.user?.name || track.artist?.name)
+            );
+
+            if (!candidates.length) {
                 return sock.sendMessage(jid, {
-                    text: `No matching music found for "${query}". Try adding the artist name.`
+                    text: `No downloadable full tracks found for "${query}" on Audius. Try a different query.`
                 });
             }
 
-            const ranked = tracks
-                .filter(track => track.preview && track.title && track.artist?.name)
+            const ranked = candidates
                 .map(track => ({ track, score: scoreTrack(query, track) }))
                 .sort((a, b) => b.score - a.score);
-
-            if (!ranked.length) {
-                return sock.sendMessage(jid, {
-                    text: `Found songs for "${query}", but none currently has a playable preview. Try another spelling or include the artist.\\n\\n${formatResults(tracks)}`
-                });
-            }
 
             const best = ranked[0];
             const runnerUp = ranked[1];
             const confident = best.score >= MIN_CONFIDENCE &&
-                (!runnerUp || best.score - runnerUp.score >= 0.06);
+                (!runnerUp || best.score - runnerUp.score >= 0.045);
 
             if (!confident) {
                 return sock.sendMessage(jid, {
-                    text: `⚠️ I found several possible matches, but I won't send the wrong song. Add the artist or album to your search.\n\n${formatResults(ranked.map(x => x.track))}`
+                    text: `⚠️ Multiple possible Audius matches. Add the artist or album so I don't send the wrong track.\\n\\n${formatResults(ranked.map(x => x.track))}`
                 });
             }
 
             const track = best.track;
-            const previewUrl = track.preview;
-            const response = await axios.get(previewUrl, {
+            const downloadUrl = `${AUDIUS_API}/tracks/${encodeURIComponent(track.id)}/download`;
+            const downloadResponse = await axios.get(downloadUrl, {
                 responseType: "arraybuffer",
-                timeout: 25000,
-                maxContentLength: 8 * 1024 * 1024,
-                maxBodyLength: 8 * 1024 * 1024,
+                headers,
+                timeout: 60000,
+                maxContentLength: MAX_AUDIO_BYTES,
+                maxBodyLength: MAX_AUDIO_BYTES,
                 validateStatus: status => status === 200
             });
-            const audio = Buffer.from(response.data);
-            if (audio.length < 2048) throw new Error("Preview file was too small to be valid audio.");
-            const contentType = String(response.headers["content-type"] || "").toLowerCase();
-            if (!contentType.includes("audio") && !(audio[0] === 0xff && (audio[1] & 0xe0) === 0xe0)) {
-                throw new Error("Preview source did not return an audio file.");
-            }
+            const audio = Buffer.from(downloadResponse.data);
+            if (audio.length < 2048) throw new Error("Downloaded track was too small to be valid audio.");
+
+            const contentType = String(downloadResponse.headers["content-type"] || "").toLowerCase();
+            const isAudio = contentType.includes("audio") || contentType.includes("octet-stream") ||
+                (audio[0] === 0xff && (audio[1] & 0xe0) === 0xe0) ||
+                (audio[0] === 0x49 && audio[1] === 0x44 && audio[2] === 0x33); // ID3
+            if (!isAudio) throw new Error(`Audius download endpoint returned non-audio content: ${contentType}`);
+
+            const extension = contentType.includes("ogg") ? "ogg" :
+                contentType.includes("wav") ? "wav" :
+                contentType.includes("mp4") ? "m4a" : "mp3";
+            const artist = track.user?.name || track.artist?.name || "Unknown artist";
+            const album = track.album?.name || track.album?.title || "Album unavailable";
+            const filename = safeFilename(`${track.title} - ${artist}`) + `.${extension}`;
 
             await sock.sendMessage(jid, {
                 audio,
-                mimetype: "audio/mpeg",
+                mimetype: contentType.includes("ogg") ? "audio/ogg" :
+                    contentType.includes("wav") ? "audio/wav" :
+                    contentType.includes("mp4") ? "audio/mp4" : "audio/mpeg",
                 ptt: false,
-                fileName: `${track.title}.mp3`
+                fileName: filename
             });
-            const fullTrackQuery = encodeURIComponent(`${track.title} ${track.artist.name}`);
-            const spotifySearchUrl = `https://open.spotify.com/search/${fullTrackQuery}`;
-            const youtubeSearchUrl = `https://www.youtube.com/results?search_query=${fullTrackQuery}`;
-
             await sock.sendMessage(jid, {
-                text: `🎵 ${track.title} — ${track.artist.name}\n💿 ${track.album?.title || "Album unavailable"}\n⏱️ Preview (up to 30 seconds)\n🎧 Full song links:\nSpotify: ${spotifySearchUrl}\nYouTube: ${youtubeSearchUrl}\n🔗 Deezer: ${track.link}`
+                text: `🎵 ${track.title} — ${artist}\\n💿 ${album}\\n⏱️ Full track (${Math.round(Number(track.duration || 0) / 60)}:${String(Math.round(Number(track.duration || 0) % 60)).padStart(2, "0")})\\n📥 Source: Audius`
             });
         } catch (error) {
-            console.error("[MUSIC SEARCH/PLAY] Error:", error.message);
+            console.error("[MUSIC SEARCH/DOWNLOAD] Error:", error.message);
             await sock.sendMessage(jid, {
-                text: "Music search or preview playback failed. The preview source may be unavailable; try a more specific artist and song title."
+                text: "Full-track search or download failed. Audius may not have a downloadable track for this query, or the file may exceed WhatsApp's supported upload size."
             });
         }
     }
