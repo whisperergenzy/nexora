@@ -7,7 +7,7 @@ const MAX_AUDIO_BYTES = 45 * 1024 * 1024;
 function normalize(value = "") {
     return String(value)
         .normalize("NFD")
-        .replace(/\\p{Diacritic}/gu, "")
+        .replace(/\p{Diacritic}/gu, "")
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, " ")
         .trim();
@@ -39,7 +39,7 @@ function scoreTrack(query, track) {
 function formatResults(tracks) {
     return tracks.slice(0, 5).map((track, i) =>
         `${i + 1}. ${track.title} — ${track.user?.name || track.artist?.name || "Unknown artist"}`
-    ).join("\\n");
+    ).join("\n");
 }
 
 function safeFilename(value = "track") {
@@ -94,7 +94,7 @@ module.exports = {
 
             if (!confident) {
                 return sock.sendMessage(jid, {
-                    text: `⚠️ Multiple possible Audius matches. Add the artist or album so I don't send the wrong track.\\n\\n${formatResults(ranked.map(x => x.track))}`
+                    text: `⚠️ Multiple possible Audius matches. Add the artist or album so I don't send the wrong track.\n\n${formatResults(ranked.map(x => x.track))}`
                 });
             }
 
@@ -133,7 +133,7 @@ module.exports = {
                 fileName: filename
             });
             await sock.sendMessage(jid, {
-                text: `🎵 ${track.title} — ${artist}\\n💿 ${album}\\n⏱️ Full track (${Math.round(Number(track.duration || 0) / 60)}:${String(Math.round(Number(track.duration || 0) % 60)).padStart(2, "0")})\\n📥 Source: Audius`
+                text: `🎵 ${track.title} — ${artist}\n💿 ${album}\n⏱️ Full track (${Math.round(Number(track.duration || 0) / 60)}:${String(Math.round(Number(track.duration || 0) % 60)).padStart(2, "0")})\n📥 Source: Audius`
             });
         } catch (error) {
             console.error("[MUSIC SEARCH/DOWNLOAD] Error:", error.message);
