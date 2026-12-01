@@ -46,6 +46,16 @@ module.exports = {
   "admin.env_removed": "𝗟𝗮 𝗰𝗹𝗮𝘃𝗲 𝗔𝗣𝗜 𝘀𝗲 𝗵𝗮 𝗲𝗹𝗶𝗺𝗶𝗻𝗮𝗱𝗼.",
   "admin.env_unknown_option": "𝗢𝗽𝗰𝗶𝗼𝗻 𝗱𝗲𝘀𝗰𝗼𝗻𝗼𝗰𝗶𝗱𝗮. 𝗨𝘀𝗮 .env 𝗽𝗮𝗿𝗮 𝘃𝗲𝗿 𝗹𝗼𝘀 𝗰𝗼𝗺𝗮𝗻𝗱𝗼𝘀 𝗱𝗶𝘀𝗽𝗼𝗻𝗶𝗯𝗹𝗲𝘀.",
   "admin.env_unknown_api": "𝗔𝗣𝗜 𝗱𝗲𝘀𝗰𝗼𝗻𝗼𝗰𝗶𝗱𝗮. 𝗨𝘀𝗮 .env 𝗴𝘂𝗶𝗱𝗲 𝗽𝗮𝗿𝗮 𝘃𝗲𝗿 𝗹𝗮𝘀 𝗴𝘂𝗶𝗮𝘀 𝗱𝗶𝘀𝗽𝗼𝗻𝗶𝗯𝗹𝗲𝘀.",
+  "owner.env_usage": "🔐 Administrador de claves API\n\n.env set KEY VALUE\n.env remove KEY\n.env status\n.env guide JAMENDO_CLIENT_ID\n\nClaves compatibles:\n• NEWS_API_KEY\n• TMDB_API_KEY\n• GROQ_API_KEY\n• JAMENDO_CLIENT_ID\n\nEjemplos:\n.env set JAMENDO_CLIENT_ID TU_CLIENT_ID\n.env status\n.env guide JAMENDO_CLIENT_ID",
+  "owner.env_status_header": "╭━━━〔 🔐 ESTADO DE API 〕━━━╮",
+  "owner.env_status_footer": "╰━━━━━━━━━━━━━━━━━━━━╯",
+  "owner.env_invalid_key": "❌ Clave no compatible. Usa .env para ver las claves disponibles.",
+  "owner.env_missing_value": "❌ Falta el valor. Uso: .env set {key} TU_VALOR",
+  "owner.env_saved": "✅ Credencial de {service} guardada correctamente.",
+  "owner.env_removed": "🗑️ Credencial de {service} eliminada.",
+  "owner.env_guides_list": "Guía disponible:\n.env guide JAMENDO_CLIENT_ID",
+  "owner.env_jamendo_guide": "🎵 Configuración de la API de Jamendo\n\n1. Abre https://developer.jamendo.com/\n2. Inicia sesión o crea una cuenta de desarrollador.\n3. Registra una aplicación y copia el Client ID.\n4. En WhatsApp, envía:\n.env set JAMENDO_CLIENT_ID TU_CLIENT_ID\n\nCompruébalo con .env status. La clave aparece oculta.",
+
 "admin.settings_header": "𝗖𝗢𝗡𝗙𝗜𝗚𝗨𝗥𝗔𝗖𝗜𝗢𝗡",
 
 "admin.settings_security": "𝗦𝗘𝗚𝗨𝗥𝗜𝗗𝗔𝗗",
