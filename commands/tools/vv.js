@@ -1,6 +1,6 @@
 const { downloadMediaMessage } = require("@whiskeysockets/baileys");
 const { t } = require("../../lib/lang");
-const messageCache = require("../../lib/editCache");
+const messageCache = require("../../lib/messageCache");
 
 function unwrapMessage(content) {
     let current = content;
