@@ -759,8 +759,8 @@ module.exports = {
   "owner.afk_return": "🎉 𝑾𝒆𝒍𝒄𝒐𝒎𝒆 𝒃𝒂𝒄𝒌!",
   "owner.afk_user_away": "⏰ 𝑻𝒉𝒆𝒚 𝒘𝒆𝒓𝒆 𝒂𝒘𝒂𝒚 𝒇𝒐𝒓:",
   "owner.afk_away": "⏰ 𝒀𝒐𝒖 𝒘𝒆𝒓𝒆 𝒂𝒘𝒂𝒚 𝒇𝒐𝒓:",
-  "owner.afk_return_reason": "\𝒖𝒅83𝒅\𝒖𝒅𝒄𝒅𝒅 𝑹𝒆𝒂𝒔𝒐𝒏:",
-  "owner.afk_return_footer": "\𝒖𝒅83𝒅\𝒖𝒅𝒆02 𝑯𝒐𝒑𝒆 𝒚𝒐𝒖 𝒅𝒊𝒅𝒏'𝒕 𝒇𝒐𝒓𝒈𝒆𝒕 𝒂𝒃𝒐𝒖𝒕 𝒎𝒆 \𝒖𝒅83𝒅\𝒖𝒅𝒆0𝒆",
+  "owner.afk_return_reason": "📝 𝑹𝒆𝒂𝒔𝒐𝒏:",
+  "owner.afk_return_footer": "😂 𝑯𝒐𝒑𝒆 𝒚𝒐𝒖 𝒅𝒊𝒅𝒏'𝒕 𝒇𝒐𝒓𝒈𝒆𝒕 𝒂𝒃𝒐𝒖𝒕 𝒎𝒆 😎",
 
   /* Automatic AI mode */
   "tools.ai_usage": "📌 *𝙐𝙨𝙖𝙜𝙚:*\n.𝒂𝒊 𝒐𝒏\n.𝒂𝒊 𝒐𝒇𝒇\n.𝒂𝒊 𝒔𝒕𝒂𝒕𝒖𝒔",
