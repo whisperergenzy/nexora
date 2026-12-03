@@ -756,7 +756,7 @@ module.exports = {
   "owner.afk_reason": "📝 *𝙍𝙚𝙖𝙨𝙤𝙣:*",
   "owner.afk_footer": "𝑰'𝒍𝒍 𝒍𝒆𝒕 𝒆𝒗𝒆𝒓𝒚𝒐𝒏𝒆 𝒌𝒏𝒐𝒘 𝒚𝒐𝒖'𝒓𝒆 𝑨𝑭𝑲.",
   "owner.reason": "𝑹𝒆𝒂𝒔𝒐𝒏:",
-  "owner.afk_return": "\𝒖𝒅83𝒄\𝒖𝒅𝒇89 𝑾𝒆𝒍𝒄𝒐𝒎𝒆 𝒃𝒂𝒄𝒌!",
+  "owner.afk_return": "🎉 𝑾𝒆𝒍𝒄𝒐𝒎𝒆 𝒃𝒂𝒄𝒌!",
   "owner.afk_user_away": "⏰ 𝑻𝒉𝒆𝒚 𝒘𝒆𝒓𝒆 𝒂𝒘𝒂𝒚 𝒇𝒐𝒓:",
   "owner.afk_away": "⏰ 𝒀𝒐𝒖 𝒘𝒆𝒓𝒆 𝒂𝒘𝒂𝒚 𝒇𝒐𝒓:",
   "owner.afk_return_reason": "\𝒖𝒅83𝒅\𝒖𝒅𝒄𝒅𝒅 𝑹𝒆𝒂𝒔𝒐𝒏:",
