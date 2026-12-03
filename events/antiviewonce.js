@@ -5,7 +5,7 @@ const reported = new Map();
 const DEDUPE_WINDOW_MS = 2 * 60 * 1000;
 
 function isUnavailableViewOnce(message) {
-    if (!message?.key) return false;
+    if (!message?.key || message.message) return false;
     if (message.key.isViewOnce === true) return true;
     const stubParameters = Array.isArray(message.messageStubParameters) ? message.messageStubParameters : [];
     return stubParameters.some(value => typeof value === "string" && /view.?once|view_once_unavailable/i.test(value));
