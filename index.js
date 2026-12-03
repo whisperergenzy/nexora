@@ -343,6 +343,15 @@ Made with ❤️ by
         });
         sock.ev.on("messages.upsert", async ({ messages }) => {
 
+    // Cache every message in the upsert batch before command handling.
+    // Baileys may deliver multiple messages in one messages.upsert event.
+    const messageCache = require("./lib/messageCache");
+    for (const incoming of messages || []) {
+        if (incoming?.message && !incoming.key?.fromMe) {
+            messageCache.save(incoming);
+        }
+    }
+
     const msg = messages[0];
     if (!msg.message) return; // add this first
     // Allow bot-owner commands to reach handler.js.
