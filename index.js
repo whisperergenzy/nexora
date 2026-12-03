@@ -385,11 +385,7 @@ Made with ❤️ by
     }
     // ===== GLOBAL AUTO READ END =====
 
-    const messageCache = require("./lib/messageCache");
-    // Save every incoming message
-    if (msg.message &&!msg.key.fromMe) {
-        messageCache.save(msg);
-    }
+    // The full upsert batch was cached above for commands such as .vv.
         //sock.ev.on("messages.upsert", async ({ messages }) => {
 
     //const msg = messages[0];
