@@ -53,7 +53,7 @@ module.exports = {
         }
 
         // The quotedMessage embedded in a reply is often a reduced preview.
-        // NEXORA stores the original incoming WAMessage by ID in editCache.
+        // NEXORA stores the original incoming WAMessage by ID in the runtime cache.
         // Prefer that complete message so Baileys receives mediaKey/directPath.
         let sourceMessage = null;
         try { sourceMessage = messageCache.get(stanzaId); }
