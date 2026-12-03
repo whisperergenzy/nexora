@@ -344,7 +344,14 @@ Made with ❤️ by
         sock.ev.on("messages.upsert", async ({ messages }) => {
 
     const msg = messages[0];
-    if (!msg.message) return; // add this first
+    if (!msg || !msg.key) return;
+    // Dispatch metadata-only messages too. WhatsApp may withhold view-once
+    // media from linked devices and emit a stub without msg.message.
+    if (!msg.message) {
+        try { await runEvents("messages.upsert", sock, msg); }
+        catch (error) { console.error("[MESSAGE EVENTS] Stub dispatch error:", error.stack || error.message); }
+        return;
+    }
     // Allow bot-owner commands to reach handler.js.
         // handler.js ignores outgoing messages that are not commands.
         const commandText =
