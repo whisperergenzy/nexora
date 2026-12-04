@@ -369,7 +369,8 @@ module.exports = {
                         `🎨 Converting ${file} → ${path.basename(outputFile)}`
                     );
 
-                    await new Promise((resolve, reject) => {
+                    try {
+                        await new Promise((resolve, reject) => {
                         console.log(
                             `🎨 LOTTIE: starting converter for ${file}`
                         );
@@ -425,7 +426,13 @@ module.exports = {
 
                             resolve();
                         });
-                    });
+                        if (!fs.existsSync(outputFile) || fs.statSync(outputFile).size === 0) {
+                            throw new Error(`Lottie conversion produced no WebP output for ${file}`);
+                        }
+                    } catch (conversionError) {
+                        console.error(`TELEGRAM STICKER CONVERSION SKIPPED: ${file}:`, conversionError.message);
+                        continue;
+                    }
                 }
             }
 
