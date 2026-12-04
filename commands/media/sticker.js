@@ -243,8 +243,15 @@ module.exports = {
             // PROCESS EACH STICKER
             // ==========================================
 
-            for (const file of files) {
-                const inputFile = path.join(
+            // Convert a small number of independent stickers concurrently.
+            // Two workers improve pack throughput without saturating low-memory hosts.
+            let nextFileIndex = 0;
+            const conversionWorkers = Array.from(
+                { length: Math.min(2, files.length) },
+                async () => {
+                    while (nextFileIndex < files.length) {
+                        const file = files[nextFileIndex++];
+                        const inputFile = path.join(
                     packDir,
                     file
                 );
@@ -435,7 +442,11 @@ module.exports = {
                         continue;
                     }
                 }
-            }
+                    }
+                }
+            );
+
+            await Promise.all(conversionWorkers);
 
             // ==========================================
             // FIND CONVERTED WEBP FILES
