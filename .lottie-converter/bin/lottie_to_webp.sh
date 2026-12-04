@@ -115,9 +115,8 @@ INPUT_RATE="$FPS"
     -an \
     -c:v "$WEBP_ENCODER" \
     -lossless 0 \
-    -compression_level 0 \
-   -quality 90 \
--compression_level 4 \
+    -compression_level 4 \
+    -q:v 90 \
     -loop 0 \
     -vsync 0 \
     "$OUTPUT"
