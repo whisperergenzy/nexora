@@ -90,7 +90,7 @@ if ! awk -v fps="$FPS" 'BEGIN { exit !(fps > 0) }'; then
 fi
 
 RENDER_LOG="$TMP_DIR/render.log"
-"$RENDERER" "$JSON" "$FRAMES" 512 0 2>&1 | tee "$RENDER_LOG"
+"$RENDERER" --output "$FRAMES" --width 512 --fps 0 "$JSON" 2>&1 | tee "$RENDER_LOG"
 mapfile -t PNG_FILES < <(
     find "$FRAMES" -maxdepth 1 -type f -name '*.png' |
     sort -V
