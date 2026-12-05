@@ -18,6 +18,8 @@ jobs:
         run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run validate
+      - name: Verify language builder
+        run: node --test test/language-builder.test.js
       - name: Upload generated lockfile
         if: always()
         uses: actions/upload-artifact@v4

@@ -1,159 +1,146 @@
-const fs = require("fs");
-const path = require("path");
-
-const ROOT = path.join(__dirname, "..");
-const COMMANDS = path.join(ROOT, "commands");
-const EVENTS = path.join(ROOT, "events");
-const LIB = path.join(ROOT, "lib");
-
-const LANGUAGE_DIR = path.join(ROOT, "language");
-const EN_FILE = path.join(LANGUAGE_DIR, "en.js");
-const FR_FILE = path.join(LANGUAGE_DIR, "fr.js");
-const ES_FILE = path.join(LANGUAGE_DIR, "es.js");
-
-const SOURCE_DIR = path.join(LANGUAGE_DIR, "source");
-const DICTIONARY_FILE = path.join(SOURCE_DIR, "dictionary.js");
-const COMMAND_FR_FILE = path.join(SOURCE_DIR, "command-fr.js");
-const COMMAND_ES_FILE = path.join(SOURCE_DIR, "command-es.js");
-
-function loadModule(file) {
-    if (!fs.existsSync(file)) return {};
-    return require(file);
-}
-
-function getFiles(dir) {
-    if (!fs.existsSync(dir)) return [];
-
-    const output = [];
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        const full = path.join(dir, entry.name);
-        if (entry.isDirectory()) output.push(...getFiles(full));
-        else if (entry.isFile() && entry.name.endsWith(".js")) output.push(full);
+const fs = require("node:fs");
+const path = require("node:path");
+const TEMPLATE = String.fromCharCode(96);
+function listJavaScriptFiles(directory) {
+    if (!fs.existsSync(directory)) return [];
+    const files = [];
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+        const fullPath = path.join(directory, entry.name);
+        if (entry.isDirectory()) files.push(...listJavaScriptFiles(fullPath));
+        else if (entry.isFile() && entry.name.endsWith(".js")) files.push(fullPath);
     }
-    return output;
+    return files.sort();
 }
-
-function sortObject(value) {
-    return Object.fromEntries(
-        Object.entries(value).sort(([a], [b]) => a.localeCompare(b))
-    );
-}
-
-function writeModule(file, value) {
-    fs.writeFileSync(
-        file,
-        "module.exports = " + JSON.stringify(sortObject(value), null, 2) + ";\n",
-        "utf8"
-    );
-}
-
-const en = loadModule(EN_FILE);
-const fr = loadModule(FR_FILE);
-const es = loadModule(ES_FILE);
-const dictionary = loadModule(DICTIONARY_FILE);
-const commandFr = loadModule(COMMAND_FR_FILE);
-const commandEs = loadModule(COMMAND_ES_FILE);
-
-const foundCommands = new Map();
-const foundKeys = new Set();
-let scanned = 0;
-
-const files = [
-    ...getFiles(COMMANDS),
-    ...getFiles(EVENTS),
-    ...getFiles(LIB)
-];
-
-for (const file of files) {
-    scanned++;
-    const code = fs.readFileSync(file, "utf8");
-
-    try {
-        const command = require(file);
-        if (file.startsWith(COMMANDS) && command?.name) {
-            foundCommands.set(
-                command.name,
-                command.description || "No description."
-            );
+function tokenize(source) {
+    const tokens = [];
+    let i = 0;
+    while (i < source.length) {
+        const char = source[i];
+        if (/\s/.test(char)) { i++; continue; }
+        if (char === "/" && source[i + 1] === "/") {
+            i += 2; while (i < source.length && source[i] !== "\n") i++; continue;
         }
-    } catch (error) {
-        // A source file may depend on runtime configuration. Its translation
-        // calls are still scanned below even when it cannot be required here.
+        if (char === "/" && source[i + 1] === "*") {
+            const end = source.indexOf("*/", i + 2); i = end === -1 ? source.length : end + 2; continue;
+        }
+        if (char === "'" || char === '"' || char === TEMPLATE) {
+            const quote = char, start = i++;
+            let value = "", closed = false, interpolated = false;
+            while (i < source.length) {
+                const current = source[i++];
+                if (current === "\\") {
+                    if (i < source.length) {
+                        const escaped = source[i++];
+                        const escapes = { n: "\n", r: "\r", t: "\t", b: "\b", f: "\f" };
+                        value += Object.prototype.hasOwnProperty.call(escapes, escaped) ? escapes[escaped] : escaped;
+                    }
+                    continue;
+                }
+                if (current === quote) { closed = true; break; }
+                if (quote === TEMPLATE && current === "$" && source[i] === "{") interpolated = true;
+                value += current;
+            }
+            if (!closed) throw new SyntaxError("Unterminated string literal at offset " + start);
+            tokens.push({ type: "string", value, static: !interpolated, start }); continue;
+        }
+        if (/[A-Za-z_$]/.test(char)) {
+            const start = i++; while (i < source.length && /[A-Za-z0-9_$]/.test(source[i])) i++;
+            tokens.push({ type: "identifier", value: source.slice(start, i), start }); continue;
+        }
+        tokens.push({ type: "punctuation", value: char, start: i }); i++;
     }
-
-    const regex = /t\s*\(\s*(?:[^,]+,\s*)?["'`]([a-zA-Z0-9_.-]+)["'`]\s*\)/g;
-    let match;
-    while ((match = regex.exec(code)) !== null) {
-        foundKeys.add(match[1]);
-    }
+    return tokens;
 }
-
-// Keep every runtime translation key available in all three languages.
-// Missing translations intentionally fall back to English until translated.
-let addedEn = 0;
-let addedFr = 0;
-let addedEs = 0;
-
-for (const key of foundKeys) {
-    if (!Object.prototype.hasOwnProperty.call(en, key)) {
-        en[key] = key;
-        addedEn++;
+function getTranslationKeys(source) {
+    const tokens = tokenize(source), keys = new Set();
+    for (let i = 0; i < tokens.length - 2; i++) {
+        if (tokens[i].type !== "identifier" || tokens[i].value !== "t" ||
+            tokens[i + 1].value !== "(" || tokens[i - 1]?.value === ".") continue;
+        const args = []; let current = [], depth = 0, closed = false;
+        for (let j = i + 2; j < tokens.length; j++) {
+            const value = tokens[j].value;
+            if (value === "(" || value === "[" || value === "{") depth++;
+            if (value === ")" && depth === 0) { args.push(current); closed = true; break; }
+            if (value === ")" || value === "]" || value === "}") depth--;
+            if (value === "," && depth === 0) { args.push(current); current = []; }
+            else current.push(tokens[j]);
+        }
+        if (!closed) continue;
+        const candidate = args.length > 1 ? args[1] : args[0];
+        if (candidate?.length === 1 && candidate[0].type === "string" &&
+            candidate[0].static && /^[A-Za-z0-9_.-]+$/.test(candidate[0].value)) keys.add(candidate[0].value);
     }
-
-    if (!Object.prototype.hasOwnProperty.call(fr, key)) {
-        fr[key] = en[key];
-        addedFr++;
-    }
-
-    if (!Object.prototype.hasOwnProperty.call(es, key)) {
-        es[key] = en[key];
-        addedEs++;
-    }
+    return keys;
 }
-
-// Command descriptions are stored separately from message translations.
-// Preserve existing French and Spanish text; use English until a new
-// description receives a proper translation.
-let addedCommandFr = 0;
-let addedCommandEs = 0;
-
-for (const [name, description] of foundCommands) {
-    dictionary[name] = description;
-
-    if (!commandFr[name]) {
-        commandFr[name] = description;
-        addedCommandFr++;
+function readStaticProperty(tokens, property) {
+    for (let i = 0; i < tokens.length - 2; i++) {
+        if (tokens[i].type === "identifier" && tokens[i].value === property &&
+            tokens[i + 1].value === ":" && tokens[i + 2].type === "string" &&
+            tokens[i + 2].static) return tokens[i + 2].value;
     }
-
-    if (!commandEs[name]) {
-        commandEs[name] = description;
-        addedCommandEs++;
-    }
+    return undefined;
 }
-
-writeModule(EN_FILE, en);
-writeModule(FR_FILE, fr);
-writeModule(ES_FILE, es);
-writeModule(DICTIONARY_FILE, dictionary);
-writeModule(COMMAND_FR_FILE, commandFr);
-writeModule(COMMAND_ES_FILE, commandEs);
-
-console.log("\n══════════════════════════════════");
-console.log(" NEXORA Three-Language Builder");
-console.log("══════════════════════════════════");
-console.log(`Source files scanned       : ${scanned}`);
-console.log(`Commands found             : ${foundCommands.size}`);
-console.log(`Runtime translation keys   : ${foundKeys.size}`);
-console.log("");
-console.log("Missing runtime translations filled with English fallback:");
-console.log(`  English                  : ${addedEn}`);
-console.log(`  French                   : ${addedFr}`);
-console.log(`  Spanish                  : ${addedEs}`);
-console.log("");
-console.log("Command descriptions synchronized:");
-console.log(`  English dictionary       : ${foundCommands.size}`);
-console.log(`  French descriptions     : ${addedCommandFr} added; existing preserved`);
-console.log(`  Spanish descriptions    : ${addedCommandEs} added; existing preserved`);
-console.log("");
-console.log("Updated: en.js, fr.js, es.js, dictionary.js, command-fr.js, command-es.js");
-console.log("══════════════════════════════════\n");
+function readDataModule(file) {
+    if (!fs.existsSync(file)) return {};
+    delete require.cache[require.resolve(file)];
+    const value = require(file);
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError("Expected an object export in " + file);
+    return { ...value };
+}
+function writeDataModule(file, value) {
+    const sorted = Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)));
+    const temporary = file + ".tmp";
+    fs.writeFileSync(temporary, "module.exports = " + JSON.stringify(sorted, null, 2) + ";\n", "utf8");
+    fs.renameSync(temporary, file);
+}
+function buildLanguage(root = path.join(__dirname, "..")) {
+    const commandsDir = path.join(root, "commands"), languageDir = path.join(root, "language");
+    const sourceDir = path.join(languageDir, "source");
+    const directories = ["commands", "events", "lib"].map(name => path.join(root, name));
+    const files = [...new Set(directories.flatMap(listJavaScriptFiles))].sort();
+    const languages = {
+        en: readDataModule(path.join(languageDir, "en.js")),
+        fr: readDataModule(path.join(languageDir, "fr.js")),
+        es: readDataModule(path.join(languageDir, "es.js"))
+    };
+    const dictionary = readDataModule(path.join(sourceDir, "dictionary.js"));
+    const commandFr = readDataModule(path.join(sourceDir, "command-fr.js"));
+    const commandEs = readDataModule(path.join(sourceDir, "command-es.js"));
+    const translationKeys = new Set(), commands = new Map();
+    for (const file of files) {
+        const source = fs.readFileSync(file, "utf8");
+        for (const key of getTranslationKeys(source)) translationKeys.add(key);
+        const relative = path.relative(commandsDir, file);
+        if (relative.startsWith("..") || path.isAbsolute(relative)) continue;
+        const tokens = tokenize(source), name = readStaticProperty(tokens, "name");
+        if (!name) continue;
+        const description = readStaticProperty(tokens, "description");
+        commands.set(name, description || dictionary[name] || "No description.");
+    }
+    const added = { en: 0, fr: 0, es: 0 };
+    for (const key of translationKeys) {
+        if (!Object.prototype.hasOwnProperty.call(languages.en, key)) { languages.en[key] = key; added.en++; }
+        for (const language of ["fr", "es"]) {
+            if (!Object.prototype.hasOwnProperty.call(languages[language], key)) {
+                languages[language][key] = languages.en[key]; added[language]++;
+            }
+        }
+    }
+    const addedCommands = { fr: 0, es: 0 };
+    for (const [name, description] of commands) {
+        dictionary[name] = description;
+        if (!commandFr[name]) { commandFr[name] = description; addedCommands.fr++; }
+        if (!commandEs[name]) { commandEs[name] = description; addedCommands.es++; }
+    }
+    fs.mkdirSync(sourceDir, { recursive: true });
+    for (const [language, values] of Object.entries(languages)) writeDataModule(path.join(languageDir, language + ".js"), values);
+    writeDataModule(path.join(sourceDir, "dictionary.js"), dictionary);
+    writeDataModule(path.join(sourceDir, "command-fr.js"), commandFr);
+    writeDataModule(path.join(sourceDir, "command-es.js"), commandEs);
+    const report = { sourceFilesScanned: files.length, commandsFound: commands.size,
+        translationKeysFound: translationKeys.size, translationsAdded: added, commandDescriptionsAdded: addedCommands };
+    console.log("NEXORA language build complete\n" + JSON.stringify(report, null, 2));
+    return report;
+}
+if (require.main === module) buildLanguage();
+module.exports = { buildLanguage, getTranslationKeys, tokenize };
