@@ -59,7 +59,7 @@ module.exports = {
 
             if (action === "warn") {
                 const warns = require("../lib/warns");
-                const count = warns.add(jid, normalizeId(target), target);
+                const count = warns.add(jid, identity.normalize(target), target);
                 const warnLimit = Number(groupSettings.warn_limit) || 3;
                 if (count >= warnLimit) {
                     await sock.sendMessage(jid, {
@@ -69,7 +69,7 @@ module.exports = {
                     try {
                         await sock.groupParticipantsUpdate(jid, [target], "remove");
                         record("antilink.remove", "Warning limit reached", `${count}/${warnLimit} warnings`);
-                        warns.reset(jid, normalizeId(target));
+                        warns.reset(jid, identity.normalize(target));
                     } catch (error) {
                         record("antilink.remove_failed", "Warning limit reached", error.message);
                         console.error("[ANTILINK] Warning-limit removal failed:", error.message);
