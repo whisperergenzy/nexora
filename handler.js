@@ -630,9 +630,11 @@ ${t(jid, "owner.afk_return_footer")}`
     })
 );*/
 
-if (cmd !== "menu" && !isOwner && !isSudo) {
-    return;
-}
+// Group-admin commands must reach the group-admin permission check below.
+    // All other non-menu commands remain restricted to the bot owner and sudo users.
+    if (cmd !== "menu" && permission !== "admin" && !isOwner && !isSudo) {
+        return;
+    }
     if (permission === "creator" &&!identity.isCreator(msg)) {
         return sock.sendMessage(sender, { text: t("creator_only") });
     }
