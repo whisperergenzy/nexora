@@ -138,8 +138,8 @@ module.exports = {
                     : dictionary[command.name];
             return String(translated || dictionary[command.name] ||
                 command.description || labels.noDescription)
-                .replace(/\\r?\\n/g, " ")
-                .replace(/\\s+/g, " ")
+                .replaceAll(String.fromCharCode(13), " ")
+                .replaceAll(String.fromCharCode(10), " ")
                 .trim();
         };
 
