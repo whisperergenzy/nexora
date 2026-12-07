@@ -287,7 +287,7 @@ Contributions and focused bug reports are welcome.
 - **Issues:** [Report a bug or request a feature](https://github.com/whisperergenzy/nexora/issues)
 - **Actions:** [Build and quality checks](https://github.com/whisperergenzy/nexora/actions)
 - **WhatsApp channel:** [Follow NEXORA updates](https://whatsapp.com/channel/0029VbCmque7Noa0J2BLR82e)
-- **Maintainer:** [@whisperergenzy](https://github.com/whisperergenzy)
+- **Maintainer:** [NEXORA project](https://github.com/whisperergenzy/nexora)
 
 ## License
 
@@ -299,6 +299,6 @@ No license file is currently included in this repository. Until a license is add
 
 **NEXORA** · Modular by design. Built for WhatsApp.
 
-<sub>Maintained by <a href="https://github.com/whisperergenzy">whisperergenzy</a></sub>
+<sub>Maintained by the NEXORA project</sub>
 
 </div>

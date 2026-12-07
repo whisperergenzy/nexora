@@ -141,7 +141,7 @@ module.exports = {
         });
 
         const tempDir = fs.mkdtempSync(
-            path.join(os.tmpdir(), "whisperbot-robot-")
+            path.join(os.tmpdir(), "nexora-robot-")
         );
 
         const mp3File = path.join(tempDir, "voice.mp3");
