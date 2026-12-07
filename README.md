@@ -1,88 +1,91 @@
-# ✦ NEXORA
+<!-- NEXORA README -->
+<div align="center">
 
-[![JavaScript](https://img.shields.io/badge/JavaScript-primary-f7df1e)](https://github.com/whisperergenzy/nexora)
-[![Public](https://img.shields.io/badge/repository-public-brightgreen)](https://github.com/whisperergenzy/nexora)
+<img src="assets/welcome.png" alt="NEXORA welcome artwork" width="720">
 
-NEXORA is a modular WhatsApp bot built with Node.js and the Baileys ecosystem. It includes dynamic command loading, event handlers, plugins, localization, moderation tools, media utilities, and JSON-based runtime storage, with optional Telegram functionality.
+# NEXORA
 
-## Project status
+### A modular WhatsApp bot built for useful commands, group tools, and media workflows.
 
-**Status: Active development — maintenance improvements merged; runtime verification and dependency review remain.**
+Build on a flexible command system, extend it with plugins, and configure the bot around the way you use WhatsApp.
 
-The default branch is `main`. The maintenance and robustness work from [PR #4](https://github.com/whisperergenzy/nexora/pull/4) has been merged.
+<p>
+  <a href="https://github.com/whisperergenzy/nexora/actions/workflows/quality.yml"><img src="https://github.com/whisperergenzy/nexora/actions/workflows/quality.yml/badge.svg?branch=main" alt="Quality checks"></a>
+  <a href="https://github.com/whisperergenzy/nexora"><img src="https://img.shields.io/badge/JavaScript-Node.js-yellow?logo=javascript" alt="JavaScript and Node.js"></a>
+  <a href="https://github.com/whisperergenzy/nexora"><img src="https://img.shields.io/badge/WhatsApp-Baileys-25D366?logo=whatsapp&logoColor=white" alt="WhatsApp Baileys"></a>
+  <a href="https://github.com/whisperergenzy/nexora/stargazers"><img src="https://img.shields.io/github/stars/whisperergenzy/nexora?style=flat" alt="GitHub stars"></a>
+  <a href="https://github.com/whisperergenzy/nexora/network/members"><img src="https://img.shields.io/github/forks/whisperergenzy/nexora?style=flat" alt="GitHub forks"></a>
+</p>
 
-### Completed recently
+[Features](#-features) · [Installation](#-getting-started) · [Configuration](#-configuration) · [Commands](#-command-system) · [Languages](#-languages) · [Contributing](#-contributing)
 
-- Hardened dynamic command loading and authorization checks.
-- Added recovery handling for corrupted settings.
-- Improved cache limits and event-listener lifecycle handling.
-- Added credential redaction and tighter persisted log/environment file permissions.
-- Added tests, JavaScript source validation, and CI quality workflow.
-- Added a reproducible npm lockfile and lockfile-based CI installation.
-- Activated graceful shutdown handling for SIGINT/SIGTERM, including scheduler cleanup and a fallback exit.
-- CI passed for the maintenance changes, including tests and source validation.
+</div>
 
-### Remaining review / verification
+---
 
-- [ ] Review the npm audit report and address vulnerabilities carefully (no force-upgrade sweep).
-- [ ] Review npm dependency install scripts and approval policy.
-- [ ] Verify WhatsApp reconnect behavior in a live runtime.
-- [ ] Continue runtime smoke testing across core commands and optional integrations.
+## ✦ About
 
-These items are review and runtime tasks; passing CI does not confirm a live WhatsApp session or every feature/integration works in production.
+**NEXORA** is an open-source, Node.js WhatsApp bot built around the [Baileys](https://github.com/WhiskeySockets/Baileys) WhatsApp Web library. Its modular structure separates commands, events, reusable helpers, language resources, and optional extensions.
 
-## Repository snapshot
+The project is under active development. The repository includes automated checks, but a passing CI run does not replace testing against a live WhatsApp account or external APIs.
 
-- **Repository:** [whisperergenzy/nexora](https://github.com/whisperergenzy/nexora)
-- **Visibility:** Public
-- **Default branch:** `main`
-- **Primary language:** JavaScript
-- **Runtime:** Node.js
-- **Open issues:** 0 (snapshot)
-- **License:** No license file currently included
-- **Deployment:** No production deployment/hosting is documented or configured here
+## ◈ Features
 
-## Features
+| Area | What it provides |
+| --- | --- |
+| Command system | Dynamically loaded commands, aliases, categories, and permission checks |
+| Group tools | Moderation utilities, anti-link and anti-spam controls, warnings, and mute tools |
+| Owner controls | Owner and sudo permissions, settings, and bot-management commands |
+| User utilities | AFK, activity, status, read, and presence-related helpers |
+| Media tools | Media downloads and image, sticker, and Lottie processing |
+| Extensibility | Event handlers and optional plugin commands |
+| Localization | English, French, and Spanish language resources |
+| Integrations | Optional AI, translation, and Telegram-related functionality |
+| Runtime data | JSON-backed settings and application data |
 
-- Dynamic command and plugin loading
-- Event-driven WhatsApp message handling
-- Group moderation and permission checks
-- Public and private operating modes
-- Per-command cooldowns and interactive sessions
-- AFK, activity, seen, and read-status utilities
-- Anti-link, anti-spam, mute, and warning tools
-- English and French localization
-- WhatsApp and optional Telegram integration
-- Media downloading and image, sticker, and Lottie processing
-- JSON-based runtime configuration and storage
+Feature availability can depend on configuration, API credentials, system tools, and the connected WhatsApp session.
 
-## Requirements
+## ◈ Preview
+
+<div align="center">
+  <img src="assets/menu.png" alt="NEXORA WhatsApp bot menu preview" width="720">
+  <p><em>NEXORA command menu artwork</em></p>
+</div>
+
+## ◈ Getting started
+
+### Requirements
 
 - Node.js 20 or newer
 - npm
-- A WhatsApp account
+- Git
+- A WhatsApp account for pairing
 - Internet access
-- Git (recommended)
 
-Optional integrations may require API credentials or additional system dependencies.
+Some media-processing and optional integrations may require additional system packages, Python dependencies, or API credentials.
 
-## Installation
+### Install
 
 ```bash
 git clone https://github.com/whisperergenzy/nexora.git
 cd nexora
 npm ci
+```
+
+### Check and start
+
+```bash
 npm run check
 npm test
 npm run validate
 npm start
 ```
 
-The main entry point is `index.js`. `npm ci` installs dependencies from the committed lockfile.
+The main application entry point is `index.js`. The first run uses the setup data described below to request a WhatsApp pairing code.
 
-## First-time setup
+## ◈ First-time WhatsApp setup
 
-Create the setup data used for pairing:
+Create `database/setup.json` with the phone number you want to pair:
 
 ```json
 {
@@ -90,154 +93,119 @@ Create the setup data used for pairing:
 }
 ```
 
-Store this value in `database/setup.json`, then run:
+Use the full international number with digits only (country code included). Keep this file private. Then start the bot:
 
 ```bash
 npm start
 ```
 
-Use the international format for the WhatsApp number you intend to pair. Follow the pairing instructions printed by the application.
+Follow the pairing instructions printed by the application. Do not share pairing codes, session files, or authentication data.
 
-## Configuration
+## ◈ Configuration
 
-Core settings are defined in `config.js`, including:
+Core defaults are defined in `config.js`:
 
-- `BOT_NAME`
-- `PREFIX`
-- `CREATOR`
-- `TIMEZONE`
+| Setting | Purpose |
+| --- | --- |
+| `BOT_NAME` | Bot display name (can use the saved global setting) |
+| `PREFIX` | Command prefix; currently `.` |
+| `CREATOR` | Creator label |
+| `TIMEZONE` | Default timezone |
 
-The default command prefix is `.`:
+Example commands:
 
 ```text
 .menu
 .help
-.command=argument
+.ping
 ```
 
-For environment-based integrations, create a local `.env` file and keep credentials private. Example variable names:
+### API keys and environment variables
+
+Keep API credentials in a local `.env` file or configure supported values through the owner-only `.env` command in WhatsApp.
+
+Examples of supported command patterns:
 
 ```text
-NEWS_API_KEY=your_key_here
-TMDB_API_KEY=your_key_here
-GROO_API_KEY=your_key_here
+.env status
+.env set KEY VALUE
+.env remove KEY
+.env guide JAMENDO_CLIENT_ID
 ```
 
-You can also configure integrations from WhatsApp using the owner-only `.env` command: `.env set KEY VALUE`, `.env status`, `.env remove KEY`, and `.env guide JAMENDO_CLIENT_ID`. Jamendo requires a developer Client ID. Never commit real API keys or authentication credentials.
+The exact keys required depend on the integrations you intend to use. Never commit real credentials or replace example values with live secrets in this README.
 
-## Project structure
+## ◈ Command system
 
-```text
-nexora/
-├── assets/             Static assets and bot resources
-├── commands/           Dynamically loaded commands
-├── core/               Core bot functionality
-├── events/             WhatsApp event modules
-├── language/           English and French resources
-├── lib/                Reusable helpers and settings
-├── media/              Media-related resources
-├── plugins/            Optional extensions
-├── scripts/             Setup and maintenance scripts
-├── tools/               Build and development utilities
-├── config.js            Core configuration
-├── eventHandler.js      Event loading and dispatch
-├── handler.js           Command loading and execution
-├── index.js             Main application entry point
-├── package.json         Dependencies and npm scripts
-├── package-lock.json    Locked dependency tree
-├── start.sh             Startup helper
-├── telegram_config.py   Telegram API configuration template
-└── requirements.txt     Python dependencies
-```
+Commands are organized under `commands/` by category:
 
-## Command system
+- `admin/` — administrative utilities
+- `fun/` — entertainment commands
+- `general/` — general-purpose commands
+- `group/` — group-management tools
+- `info/` — information and status commands
+- `media/` — media-related commands
+- `owner/` — owner-only controls
+- `tools/` — additional utilities
 
-Commands live under `commands/` and are loaded dynamically. Command files may declare:
+The command handler loads command modules dynamically. Individual commands define their own metadata and permission requirements; consult the command source for exact usage and access rules.
 
-- Name and aliases
-- Description and category
-- Required permission level
-- Usage and minimum arguments
-- Cooldown
-- An `execute()` function
+## ◈ Languages
 
-Commands are organized by category, including admin, fun, general, group, info, owner, tools, and media modules. The `.music <song title and artist>` command attempts full-track downloads from multiple catalogs (Audius, Jamendo (when its Client ID is configured), then Internet Archive for openly licensed/public-domain items). YouTube is used only as a search fallback, not as an audio-ripping source.
+NEXORA currently includes three language resources:
 
-## Permission hierarchy
+- 🇬🇧 English — `language/en.js`
+- 🇫🇷 French — `language/fr.js`
+- 🇪🇸 Spanish — `language/es.js`
 
-```text
-Creator
-  ↓
-Owner
-  ↓
-Sudo
-  ↓
-Admin
-  ↓
-Public
-```
+The language helper is in `lib/lang.js`. The language build utility is `tools/build-language.js`.
 
-Each command defines its required permission level. Public and private bot modes can further restrict command access.
-
-## Localization
-
-Language resources are maintained under `language/`. Regenerate generated language files after changing translations:
+After editing language resources or translation-related source, run:
 
 ```bash
 npm run translate
 ```
 
-The `npm run build` command runs the same language build process.
+Review the resulting changes before committing them. The builder is also exposed through `npm run build`.
 
-## npm scripts
+## ◈ Project structure
 
-| Command | Purpose |
-|---------|---------|
-| `npm start` | Start NEXORA |
-| `npm run setup` | Run the setup script |
-| `npm run check` | Check project dependencies |
-| `npm run translate` | Build or regenerate language files |
-| `npm run build` | Run the language build process |
-| `npm test` | Run Node.js test suite |
-| `npm run validate` | Validate JavaScript source syntax |
-
-## Main dependencies
-
-- **Baileys** — WhatsApp multi-device communication
-- **Axios** — HTTP requests
-- **dotenv** — environment configuration
-- **OpenAI** — optional AI functionality
-- **Google Translate** — translation functionality
-- **Sharp and Jimp** — image processing
-- **node-edge-tts** — text-to-speech
-- **QRCode** — QR utilities
-- **Pino** — logging
-- **BTCH Downloader / TTDL** — media utilities
-
-See `package.json` for the authoritative dependency list.
-
-## Security and privacy
-
-Keep the following private:
-
-- `session/` and WhatsApp authentication state
-- `.env` and API credentials
-- Telegram API credentials
-- Runtime database values
-- Private owner, sudo, mute, and activity data
-
-Do not commit authentication files or secrets. Review changes before publishing:
-
-```bash
-git status
-git diff
+```text
+nexora/
+├── assets/       Images and static bot assets
+├── commands/     Command modules grouped by category
+├── core/         Core functionality
+├── events/       WhatsApp event modules
+├── language/     English, French, and Spanish resources
+├── lib/          Shared helpers and runtime services
+├── media/        Media resources
+├── plugins/      Optional extensions, when present
+├── scripts/      Setup, validation, and maintenance scripts
+├── test/         Automated tests
+├── tools/        Development and language build tools
+├── config.js     Core configuration
+├── handler.js    Command loading and execution
+├── eventHandler.js
+├── index.js      Application entry point
+├── package.json  Dependencies and npm scripts
+└── package-lock.json
 ```
 
-If a secret was committed, deleting it from the latest revision does not remove it from Git history; rotate the exposed credential.
+## ◈ Useful npm scripts
 
-## Development and verification
+| Command | Description |
+| --- | --- |
+| `npm start` | Start NEXORA |
+| `npm run setup` | Run the setup helper |
+| `npm run check` | Check project dependencies |
+| `npm run translate` | Build language resources |
+| `npm run build` | Run the language build process |
+| `npm test` | Run the Node.js test suite |
+| `npm run validate` | Validate JavaScript source syntax |
 
-Run the following checks before submitting changes:
+## ◈ Development and quality checks
+
+Before submitting a change, run:
 
 ```bash
 npm ci
@@ -246,69 +214,93 @@ npm run validate
 npm run check
 ```
 
-The repository CI quality workflow runs checks for configured branches and pull requests. CI passing is a useful baseline, but live WhatsApp connectivity and behavior of external integrations still need runtime verification.
+GitHub Actions runs the configured quality workflow on pushes to `main` and `fixes/**`, pull requests, and manual dispatches. Check the [Actions page](https://github.com/whisperergenzy/nexora/actions) for the latest result.
 
-Runtime JSON files under `database/` may change while the bot is running. Do not commit them unless changes are intentional.
+Automated checks cover only the configured test and validation steps. Live WhatsApp connectivity, pairing, media providers, and external integrations still need runtime verification.
 
-## Troubleshooting
+## ◈ Security
 
-### The bot does not start
+Do not commit or share:
+
+- `session/` or WhatsApp authentication state
+- `.env` files or API keys
+- Private runtime data under `database/`
+- Owner, sudo, mute, or other private user data
+- Pairing codes and access credentials
+
+Review staged changes before pushing:
+
+```bash
+git status
+git diff --cached
+```
+
+If a credential is exposed, rotate it. Removing it from the latest commit does not erase it from Git history.
+
+## ◈ Troubleshooting
+
+<details>
+<summary><strong>The bot does not start</strong></summary>
+
+Reinstall dependencies and run the checks:
 
 ```bash
 npm ci
 npm run check
 npm run validate
+node --check index.js
 npm start
 ```
+</details>
 
-For a specific syntax error:
+<details>
+<summary><strong>No pairing code appears</strong></summary>
 
-```bash
-node --check index.js
-```
+Check that `database/setup.json` exists and contains a valid international phone number using digits only. Restart the application and review its startup output.
+</details>
 
-### No pairing code appears
+<details>
+<summary><strong>The WhatsApp session disconnects</strong></summary>
 
-Verify `database/setup.json`, make sure the phone number uses international format, and restart with `npm start`.
+Check the connection logs and WhatsApp account status. Re-pairing may be required. Back up and protect existing session data before changing or removing it.
+</details>
 
-### The bot logs out
+<details>
+<summary><strong>Translation updates do not appear</strong></summary>
 
-WhatsApp authentication may need to be restored. Re-pairing may require removing or replacing existing session state. Back up and protect that state before making changes.
+Run `npm run translate`, inspect the generated language-file changes, then restart NEXORA.
+</details>
 
-### Translation changes do not appear
+## ◈ Contributing
 
-```bash
-npm run translate
-```
-
-Restart the bot and verify the generated language files.
-
-## Contributing
+Contributions and focused bug reports are welcome.
 
 1. Fork the repository.
-2. Create a focused feature or fix branch.
-3. Test the affected functionality.
-4. Run the syntax, test, and dependency checks.
-5. Keep secrets and runtime data out of commits.
-6. Update this README when behavior or setup instructions change.
-7. Submit a clear pull request.
+2. Create a branch for your change.
+3. Keep the change focused and follow the existing project structure.
+4. Run the relevant tests and validation commands.
+5. Do not include secrets, session data, or unintended runtime database changes.
+6. Update documentation when setup or behavior changes.
+7. Open a pull request with a clear summary.
 
-## Updates
+## ◈ Community and project links
 
-Official NEXORA WhatsApp channel:
-
-https://whatsapp.com/channel/0029VbCmque7Noa0J2BLR82e
-
-## Author
-
-Repository owner: [whisperergenzy](https://github.com/whisperergenzy)
-
-GitHub account: [sneakyuser5-netizen](https://github.com/sneakyuser5-netizen)
+- **Source code:** [GitHub repository](https://github.com/whisperergenzy/nexora)
+- **Issues:** [Report a bug or request a feature](https://github.com/whisperergenzy/nexora/issues)
+- **Actions:** [Build and quality checks](https://github.com/whisperergenzy/nexora/actions)
+- **WhatsApp channel:** [Follow NEXORA updates](https://whatsapp.com/channel/0029VbCmque7Noa0J2BLR82e)
+- **Maintainer:** [@whisperergenzy](https://github.com/whisperergenzy)
 
 ## License
 
-No license file is currently included in this repository. Reuse and distribution terms are therefore not formally defined.
+No license file is currently included in this repository. Until a license is added, the repository does not grant the usual open-source permissions for reuse, modification, or redistribution.
 
 ---
 
-✦ NEXORA — Modular. Extensible. Built for WhatsApp.
+<div align="center">
+
+**NEXORA** · Modular by design. Built for WhatsApp.
+
+<sub>Maintained by <a href="https://github.com/whisperergenzy">whisperergenzy</a></sub>
+
+</div>
