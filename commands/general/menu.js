@@ -8,452 +8,199 @@ module.exports = {
     permission: "public",
 
     execute: async (sock, msg, args = []) => {
-        const { t } = require("../../lib/lang");
         const { commands } = require("../../handler");
         const settings = require("../../lib/settings");
-
-const dictionary = require("../../language/source/dictionary");
-const commandFr = require("../../language/source/command-fr");
-const commandEs = require("../../language/source/command-es");
-        const jid = msg.key.remoteJid;
-        const page = (args[0] || "").toLowerCase().trim();
-
-        const config = settings.get("global");
+        const dictionary = require("../../language/source/dictionary");
+        const commandFr = require("../../language/source/command-fr");
+        const commandEs = require("../../language/source/command-es");
         const { version } = require("../../package.json");
 
+        const jid = msg.key.remoteJid;
+        const page = String(args[0] || "").toLowerCase().trim();
+        const config = settings.get("global");
+        const language = ["en", "fr", "es"].includes(config.language)
+            ? config.language
+            : "en";
         const botName = config.bot_name || "NEXORA";
         const prefix = ".";
         const userName = msg.pushName || "User";
-
-const language =
-    config.language === "fr"
-        ? "Français 🇫🇷"
-        : config.language === "es"
-        ? "Español 🇪🇸"
-        : "English 🇬🇧";
-        // MENU IMAGE
-        const menuImage = path.join(
-            __dirname,
-            "../../assets/menu.png"
-        );
-
-        const hasMenuImage = fs.existsSync(menuImage);
-
-        // DATE
-        const now = new Date();
-
-        const day = now.toLocaleDateString(
-config.language === "fr" ? "fr-FR" : config.language === "es" ? "es-ES" : "en-US",
-            { weekday: "long" }
-        );
-
-        const date = now.toLocaleDateString(
-            config.language === "fr" ? "fr-FR" : config.language === "es" ? "es-ES" : "en-US",
-            {
-                day: "numeric",
-                month: "numeric",
-                year: "numeric"
+        const locale = { en: "en-US", fr: "fr-FR", es: "es-ES" }[language];
+        const labels = {
+            en: {
+                hello: "Welcome", date: "Date", uptime: "Uptime",
+                commands: "Commands", categories: "Categories",
+                version: "Version", directory: "COMMAND DIRECTORY",
+                open: "Open a category", hint: "Type the command below",
+                notFound: "That category was not found.",
+                available: "AVAILABLE CATEGORIES",
+                back: "Send .menu to return to the directory.",
+                noDescription: "No description available",
+                powered: "YOUR WHATSAPP ASSISTANT",
+                category: "CATEGORY", count: "commands"
+            },
+            fr: {
+                hello: "Bienvenue", date: "Date", uptime: "Durée",
+                commands: "Commandes", categories: "Catégories",
+                version: "Version", directory: "RÉPERTOIRE DES COMMANDES",
+                open: "Ouvrir une catégorie", hint: "Saisissez la commande ci-dessous",
+                notFound: "Cette catégorie est introuvable.",
+                available: "CATÉGORIES DISPONIBLES",
+                back: "Envoyez .menu pour revenir au répertoire.",
+                noDescription: "Aucune description disponible",
+                powered: "VOTRE ASSISTANT WHATSAPP",
+                category: "CATÉGORIE", count: "commandes"
+            },
+            es: {
+                hello: "Bienvenido", date: "Fecha", uptime: "Tiempo activo",
+                commands: "Comandos", categories: "Categorías",
+                version: "Versión", directory: "DIRECTORIO DE COMANDOS",
+                open: "Abrir una categoría", hint: "Escribe el comando siguiente",
+                notFound: "No se encontró esa categoría.",
+                available: "CATEGORÍAS DISPONIBLES",
+                back: "Escribe .menu para volver al directorio.",
+                noDescription: "Descripción no disponible",
+                powered: "TU ASISTENTE DE WHATSAPP",
+                category: "CATEGORÍA", count: "comandos"
             }
-        );
+        }[language];
 
-        // UPTIME
-        const totalSeconds = Math.floor(
+        const menuImage = path.join(__dirname, "../../assets/menu.png");
+        const hasMenuImage = fs.existsSync(menuImage);
+        const now = new Date();
+        const date = now.toLocaleDateString(locale, {
+            day: "2-digit", month: "short", year: "numeric"
+        });
+        const totalSeconds = Math.max(0, Math.floor(
             (Date.now() - (global.START_TIME || Date.now())) / 1000
-        );
-
+        ));
         const days = Math.floor(totalSeconds / 86400);
-        const hours = Math.floor(
-            (totalSeconds % 86400) / 3600
-        );
-        const minutes = Math.floor(
-            (totalSeconds % 3600) / 60
-        );
-        const seconds = totalSeconds % 60;
+        const hours = Math.floor((totalSeconds % 86400) / 3600);
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        const uptime = days
+            ? `${days}d ${hours}h`
+            : hours
+                ? `${hours}h ${minutes}m`
+                : `${minutes}m ${totalSeconds % 60}s`;
 
-        let uptime;
-
-        if (days > 0) {
-            uptime = `${days}d ${hours}h ${minutes}m`;
-        } else if (hours > 0) {
-            uptime = `${hours}h ${minutes}m ${seconds}s`;
-        } else if (minutes > 0) {
-            uptime = `${minutes}m ${seconds}s`;
-        } else {
-            uptime = `${seconds}s`;
-        }
-
-        // MEMORY
-        const ram = (
-            process.memoryUsage().rss /
-            1024 /
-            1024
-        ).toFixed(1);
-
-        // CATEGORY ICONS
-        const icons = {
-            admin: "🛡️",
-            group: "👥",
-            owner: "👑",
-            fun: "🎮",
-            general: "📖",
-            info: "💡",
-            tools: "🛠️",
-            media: "🎬",
-            download: "📥",
-            utility: "⚙️",
-            search: "🔎",
-            other: "📦"
+        const categoryMeta = {
+            admin: ["🛡️", { en: "ADMIN", fr: "ADMIN", es: "ADMIN" }],
+            group: ["👥", { en: "GROUP", fr: "GROUPE", es: "GRUPO" }],
+            owner: ["♛", { en: "OWNER", fr: "PROPRIÉTAIRE", es: "PROPIETARIO" }],
+            fun: ["🎮", { en: "FUN & GAMES", fr: "JEUX & LOISIRS", es: "JUEGOS" }],
+            general: ["✦", { en: "GENERAL", fr: "GÉNÉRAL", es: "GENERAL" }],
+            info: ["◈", { en: "INFORMATION", fr: "INFORMATIONS", es: "INFORMACIÓN" }],
+            tools: ["🧰", { en: "TOOLS", fr: "OUTILS", es: "HERRAMIENTAS" }],
+            media: ["🎬", { en: "MEDIA", fr: "MÉDIAS", es: "MULTIMEDIA" }],
+            download: ["↓", { en: "DOWNLOADS", fr: "TÉLÉCHARGEMENTS", es: "DESCARGAS" }],
+            utility: ["⚙️", { en: "UTILITIES", fr: "UTILITAIRES", es: "UTILIDADES" }],
+            search: ["⌕", { en: "SEARCH", fr: "RECHERCHE", es: "BÚSQUEDA" }],
+            other: ["◇", { en: "OTHER", fr: "AUTRES", es: "OTROS" }]
         };
-
-        // CATEGORY NAMES
-        const categoryNames = {
-            admin: "ADMIN",
-            group: "GROUP",
-            owner: "OWNER",
-            fun: "FUN & GAMES",
-            general: "GENERAL",
-            info: "INFORMATION",
-            tools: "TOOLS",
-            media: "MEDIA",
-            download: "DOWNLOADER",
-            utility: "UTILITY",
-            search: "SEARCH",
-            other: "OTHER"
-        };
-
-        const categoryNamesFr = {
-            admin: "ADMINISTRATION",
-            group: "GROUPE",
-            owner: "PROPRIÉTAIRE",
-            fun: "JEUX & DIVERTISSEMENT",
-            general: "GÉNÉRAL",
-            info: "INFORMATIONS",
-            tools: "OUTILS",
-            media: "MÉDIA",
-            download: "TÉLÉCHARGEMENT",
-            utility: "UTILITAIRES",
-            search: "RECHERCHE",
-            other: "AUTRES"
-        };
-        const categoryNamesEs = {
-            admin: "ADMINISTRACIÓN",
-            group: "GRUPO",
-            owner: "PROPIETARIO",
-            fun: "JUEGOS",
-            general: "GENERAL",
-            info: "INFORMACIÓN",
-            tools: "HERRAMIENTAS",
-            media: "MULTIMEDIA",
-            download: "DESCARGAS",
-            utility: "UTILIDADES",
-            search: "BÚSQUEDA",
-            other: "OTROS"
-        };
-
-        // CATEGORY ORDER
         const preferredOrder = [
-            "owner",
-            "admin",
-            "group",
-            "general",
-            "tools",
-            "media",
-            "download",
-            "fun",
-            "info",
-            "utility",
-            "search",
-            "other"
+            "owner", "admin", "group", "general", "tools", "media",
+            "download", "fun", "info", "utility", "search", "other"
         ];
 
-        // ORGANIZE COMMANDS
         const categories = {};
-
         for (const [name, command] of commands.entries()) {
             if (name !== command.name) continue;
-
-            const category =
-                typeof command.category === "string"
-                    ? command.category.toLowerCase()
-                    : "other";
-
-            if (!categories[category]) {
-                categories[category] = [];
-            }
-
+            const category = typeof command.category === "string"
+                ? command.category.toLowerCase()
+                : "other";
+            if (!categories[category]) categories[category] = [];
             categories[category].push(command);
         }
 
-        // SORT CATEGORIES
-        const sortedCategories = Object.keys(categories).sort(
-            (a, b) => {
-                const ai = preferredOrder.indexOf(a);
-                const bi = preferredOrder.indexOf(b);
+        for (const list of Object.values(categories)) {
+            list.sort((a, b) => a.name.localeCompare(b.name));
+        }
 
-                if (ai === -1 && bi === -1) {
-                    return a.localeCompare(b);
-                }
-
-                if (ai === -1) return 1;
-                if (bi === -1) return -1;
-
-                return ai - bi;
-            }
-        );
-
+        const sortedCategories = Object.keys(categories).sort((a, b) => {
+            const ai = preferredOrder.indexOf(a);
+            const bi = preferredOrder.indexOf(b);
+            if (ai < 0 && bi < 0) return a.localeCompare(b);
+            if (ai < 0) return 1;
+            if (bi < 0) return -1;
+            return ai - bi;
+        });
         const totalCommands = Object.values(categories)
-            .reduce(
-                (total, list) => total + list.length,
-                0
-            );
+            .reduce((sum, list) => sum + list.length, 0);
 
-        const totalCategories = sortedCategories.length;
-
-        // DESCRIPTION FORMAT
-        const formatDescription = (description) => {
-            if (!description) {
-                return config.language === "fr"
-                    ? "✦ *Aucune description disponible*"
-                    : config.language === "es"
-                    ? "✦ *Sin descripción disponible*"
-                    : "✦ *No description available*";
-            }
-
-            return `✦ *${String(description)
+        const categoryLabel = category =>
+            categoryMeta[category]?.[1]?.[language] ||
+            category.charAt(0).toUpperCase() + category.slice(1);
+        const categoryIcon = category => categoryMeta[category]?.[0] || "◇";
+        const getDescription = command => {
+            const translated = language === "fr"
+                ? commandFr[command.name]
+                : language === "es"
+                    ? commandEs[command.name]
+                    : dictionary[command.name];
+            return String(translated || dictionary[command.name] ||
+                command.description || labels.noDescription)
                 .replace(/\\r?\\n/g, " ")
                 .replace(/\\s+/g, " ")
-                .trim()}*`;
+                .trim();
         };
 
-        // CATEGORY DISPLAY
-        const getCategoryName = (category) => {
-            if (config.language === "es") { return categoryNamesEs[category] || category; }
-            if (config.language === "fr") {
-                return (
-                    categoryNamesFr[category] ||
-                    category.charAt(0).toUpperCase() +
-                    category.slice(1)
-                );
-            }
-
-            return (
-                categoryNames[category] ||
-                category.charAt(0).toUpperCase() +
-                category.slice(1)
-            );
-        };
-
-        // SEND MENU
-        const sendMenu = async (caption) => {
+        const sendMenu = async text => {
             if (hasMenuImage) {
-                return await sock.sendMessage(jid, {
-                    image: {
-                        url: menuImage
-                    },
-                    caption
+                return sock.sendMessage(jid, {
+                    image: { url: menuImage },
+                    caption: text
                 });
             }
-
-            return await sock.sendMessage(jid, {
-                text: caption
-            });
+            return sock.sendMessage(jid, { text });
         };
 
-        // UNKNOWN CATEGORY
+        const header = [
+            `┏━━━━━━━━━━━━━━━━━━━━━━┓`,
+            `┃      ✦ *${botName}* ✦      ┃`,
+            `┗━━━━━━━━━━━━━━━━━━━━━━┛`,
+            ` ${labels.hello}, *${userName}*`,
+            ` ◷ ${date}   •   ⏱ ${uptime}`,
+            ` ◈ v${version}   •   ${totalCommands} ${labels.commands.toLowerCase()}`
+        ].join("\n");
+
         if (page && !categories[page]) {
-            let available = "";
-
-            for (const category of sortedCategories) {
-                const icon = icons[category] || "📦";
-
-                available +=
-                    `│ ${icon} ${getCategoryName(category)}  ›  ` +
-                    `${categories[category].length}\n`;
-            }
-
-            const unknown =
-                config.language === "fr"
-                    ? "❌ _Cette catégorie n'existe pas._"
-                    : config.language === "es"
-                    ? "❌ _Esta categoría no existe._"
-                    : "❌ _This category does not exist._";
-
-            const availableTitle =
-                config.language === "fr"
-                    ? "📂 CATÉGORIES DISPONIBLES"
-                    : config.language === "es"
-                    ? "📂 CATEGORÍAS DISPONIBLES"
-                    : "📂 AVAILABLE CATEGORIES";
-
-            const example =
-                config.language === "fr"
-                    ? "Exemple :"
-                    : config.language === "es"
-                    ? "Ejemplo:"
-                    : "Example:";
-
-            return await sendMenu(
-`╭─────────────────╮
-   ✦ *${botName}* ✦
-╰─────────────────╯
-
-╭──[ ❌ ${config.language === "fr"
-    ? "PAGE INTROUVABLE"
-    : config.language === "es"
-    ? "PÁGINA NO ENCONTRADA"
-    : "PAGE NOT FOUND"} ]────╮
-│
-│ ${unknown}
-│
-╰────────────────────────╯
-
-╭──[ ${availableTitle} ]────╮
-│
-${available}╰────────────────────────╯
-
-💡 ${example}
-│ ⇛ ${prefix}menu tools
-
-> ✦ ${botName} • v${version}`
+            const available = sortedCategories.map(category =>
+                `│ ${categoryIcon(category)} *${categoryLabel(category)}*  ·  ${categories[category].length}`
+            ).join("\n");
+            return sendMenu(
+                `${header}\n\n┌─ *${labels.notFound}*\n│\n└─ *${labels.available}*\n${available}\n\n_Example: ${prefix}menu tools_`
             );
         }
 
-        // HEADER
-        let menu =
-`╭─────────────────╮
-   ✦ *${botName}* ✦
-╰─────────────────╯
-╭─────────────────╮
-│ ${config.language === "fr"
-    ? "Préfixe"
-    : config.language === "es"
-    ? "Prefijo"
-    : "Prefix"} : ${prefix}
-│ ${config.language === "fr"
-    ? "Bonjour"
-    : config.language === "es"
-    ? "Hola"
-    : "Hello"} : ${userName}
-│ ${config.language === "fr"
-    ? "Jour"
-    : config.language === "es"
-    ? "Día"
-    : "Day"} : ${day}
-│ ${config.language === "fr"
-    ? "Date"
-    : config.language === "es"
-    ? "Fecha"
-    : "Date"} : ${date}
-│ ${config.language === "fr"
-    ? "Version"
-    : config.language === "es"
-    ? "Versión"
-    : "Version"} : ${version}
-│ ${config.language === "fr"
-    ? "Commandes"
-    : config.language === "es"
-    ? "Comandos"
-    : "Commands"} : ${totalCommands}
-│ ${config.language === "fr"
-    ? "Catégories"
-    : config.language === "es"
-    ? "Categorías"
-    : "Categories"} : ${totalCategories}
-│ ${config.language === "fr"
-    ? "Type"
-    : config.language === "es"
-    ? "Tipo"
-    : "Type"} : WhatsApp Bot
-╰─────────────────╯`;
-
-        // MAIN MENU
         if (!page) {
-            for (const category of sortedCategories) {
-                const icon = icons[category] || "📦";
-                const name = getCategoryName(category);
-                const categoryCommands = categories[category];
+            const directory = sortedCategories.map((category, index) => {
+                const number = String(index + 1).padStart(2, "0");
+                return `│ ${number}  ${categoryIcon(category)}  *${categoryLabel(category)}*\n│      ${categories[category].length} ${labels.count}  ·  ${prefix}menu ${category}`;
+            }).join("\n├──────────────────────\n");
 
-                menu += `
-
-╭──[ ${icon} ${name} ${icon} ]──────╮
-│`;
-
-                for (const command of categoryCommands) {
-                    let description;
-
-                    if (config.language === "fr") {
-                        description =
-                            commandFr[command.name] ||
-                            dictionary[command.name] ||
-                            command.description;
-                    } else if (config.language === "es") {
-                        description =
-                            commandEs[command.name] ||
-                            dictionary[command.name] ||
-                            command.description;
-                    } else {
-                        description =
-                            dictionary[command.name] ||
-                            command.description;
-                    }
-
-menu += `│ ⇛ \`${prefix}${command.name}\`
-│   ${formatDescription(description)}\n`;                }
-
-                menu += `
-╰─────────────────╯`;
-            }
-
-            menu += `
-
-> ✦ *Powered By ${botName}* ✦`;
-
-            return await sendMenu(menu);
+            const footer = language === "fr"
+                ? "Choisissez une catégorie pour afficher ses commandes."
+                : language === "es"
+                    ? "Elige una categoría para ver sus comandos."
+                    : "Choose a category to view its commands.";
+            return sendMenu(
+                `${header}\n\n┌─ ✦ *${labels.directory}*\n${directory}\n└──────────────────────\n\n💡 ${footer}\n\n_ ${labels.powered} _`
+            );
         }
 
-        // CATEGORY PAGE
-        const icon = icons[page] || "📦";
-        const categoryName = getCategoryName(page);
-        const categoryCommands = categories[page];
+        const icon = categoryIcon(page);
+        const title = categoryLabel(page);
+        const list = categories[page].map((command, index) => {
+            const number = String(index + 1).padStart(2, "0");
+            return `│ ${number}  ` + `*${prefix}${command.name}*\n│      ${getDescription(command)}`;
+        }).join("\n├──────────────────────\n");
+        const hint = language === "fr"
+            ? "Utilisez .menu pour revenir au répertoire."
+            : language === "es"
+                ? "Usa .menu para volver al directorio."
+                : "Use .menu to return to the directory.";
 
-        menu += `
-
-╭──[ ${icon} ${categoryName} ${icon} ]──────╮
-│`;
-
-        for (const command of categoryCommands) {
-            let description;
-
-            if (config.language === "fr") {
-                description =
-                    commandFr[command.name] ||
-                    dictionary[command.name] ||
-                    command.description;
-            } else if (config.language === "es") {
-                description =
-                    commandEs[command.name] ||
-                    dictionary[command.name] ||
-                    command.description;
-            } else {
-                description =
-                    dictionary[command.name] ||
-                    command.description;
-            }
-
-menu += `│ ⇛ \`${prefix}${command.name}\`
-│   ${formatDescription(description)}\n`;
-        }
-
-        menu += `
-╰─────────────────╯
-
-> ✦ ${botName} • v${version}
-> ${config.language === "fr"
-    ? "Tapez .menu pour revenir au menu principal."
-    : config.language === "es"
-    ? "Escribe .menu para volver al menú principal."
-    : "Type .menu to return to the main menu."}`;
-
-        return await sendMenu(menu);
+        return sendMenu(
+            `${header}\n\n┌─ ${icon} *${title}*  ·  ${categories[page].length} ${labels.count}\n${list}\n└──────────────────────\n\n↩ _${hint}_`
+        );
     }
 };
