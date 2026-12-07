@@ -1,8 +1,6 @@
 <!-- NEXORA README -->
 <div align="center">
 
-<img src="assets/welcome.png" alt="NEXORA welcome artwork" width="720">
-
 # NEXORA
 
 ### A modular WhatsApp bot built for useful commands, group tools, and media workflows.
