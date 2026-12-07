@@ -92,6 +92,9 @@ function writeDataModule(file, value) {
     const temporary = file + ".tmp";
     fs.writeFileSync(temporary, "module.exports = " + JSON.stringify(sorted, null, 2) + ";\n", "utf8");
     fs.renameSync(temporary, file);
+    // Tests and long-running tooling may read a generated module again in
+    // the same process. Drop the stale export after replacing its contents.
+    try { delete require.cache[require.resolve(file)]; } catch {}
 }
 function buildLanguage(root = path.join(__dirname, "..")) {
     const commandsDir = path.join(root, "commands"), languageDir = path.join(root, "language");
