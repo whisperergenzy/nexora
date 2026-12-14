@@ -352,8 +352,9 @@ Made with ❤️ by
         }
     }
 
-    const msg = messages[0];
-    if (!msg.message) return; // add this first
+    for (const msg of messages || []) {
+        if (!msg?.message || !msg.key) continue;
+        try {
     // Allow bot-owner commands to reach handler.js.
         // handler.js ignores outgoing messages that are not commands.
         const commandText =
@@ -411,7 +412,7 @@ try {
 const senderId = identity.getSender(msg);
 
 if (senderId === botId && !msg.key?.fromMe) {
-    return;
+    continue;
 }
   
     if (!msg.message) return;
@@ -487,6 +488,10 @@ ${t(msg.key.remoteJid, "owner.afk_user_footer")}`
 }      
 try { await runEvents("messages.upsert", sock, msg); } catch (error) { console.error("[MESSAGE EVENTS] Dispatch error:", error.stack || error.message); }
 try { await handleMessage(sock, msg); } catch (error) { console.error("[MESSAGE HANDLER] Dispatch error:", error.stack || error.message); }
+        } catch (error) {
+            console.error("[MESSAGE PROCESSING] Failed for one message:", error.stack || error.message);
+        }
+    }
 
 }); 
     
