@@ -5,6 +5,7 @@ const https = require("https");
 const http = require("http");
 const { fbdown } = require("btch-downloader");
 const session = require("../../lib/session");
+const identity = require("../../lib/identity");
 
 function extractFacebookUrl(msg, args = []) {
     const text = (args[0] || "").trim();
@@ -75,6 +76,7 @@ module.exports = {
             session.set(jid, {
                 type: "media_quality",
                 command: "facebook",
+                initiator: identity.getSender(msg),
                 url,
                 expires: Date.now() + 60000
             });
