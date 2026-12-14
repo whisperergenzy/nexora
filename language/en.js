@@ -929,4 +929,7 @@ module.exports = {
   "world.correct": "✅ *{place}* ({category}) — +{points}{speed}{streak}\n\nNext player: *{next}*\nStart with: *{letter}*\n⏱️ 20 seconds | Used places: {used}",
   "world.speed_bonus": " +5 speed bonus",
   "world.streak_bonus": " + {points} streak bonus!",
+  "world.left_game": "{player} left the game.",
+  "world.host_stopped": "The host stopped the game.",
+  "world.finished_reason": "The game has ended.",
 }
