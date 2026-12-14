@@ -229,7 +229,8 @@ if (
 
     if (
         !allowedReplies.includes(answer) &&
-        activeSession?.type !== "schedule"
+        activeSession?.type !== "schedule" &&
+        activeSession?.type !== "world_chain"
     ) {
         return;
     }
