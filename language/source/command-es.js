@@ -141,4 +141,5 @@ module.exports = {
   "telegram": "Conectar y gestionar una cuenta de Telegram para descargar stickers",
   "trans": "Traducir texto a otro idioma",
   "vcard": "Crear una tarjeta de contacto vCard",
+  "world": "🌍 𝗝𝘂𝗴𝗮𝗿 𝗮 𝘂𝗻 𝗷𝘂𝗲𝗴𝗼 𝗴𝗲𝗼𝗴𝗿𝗮́𝗳𝗶𝗰𝗼 𝗺𝘂𝗹𝘁𝗶𝗷𝘂𝗴𝗮𝗱𝗼𝗿 𝗱𝗲 𝗰𝗮𝗱𝗲𝗻𝗮.",
 };
