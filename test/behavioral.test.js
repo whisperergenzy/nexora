@@ -132,6 +132,10 @@ test("Facebook and TikTok quality sessions record their initiating sender", asyn
   assert.equal(session.get(chat)?.command, "facebook");
   assert.equal(session.get(chat)?.initiator, sender);
 
+  // Phase 4 prevents one active interaction from overwriting another.
+  // End the Facebook test session before starting the TikTok test session.
+  session.delete(chat);
+
   await tiktokCommand.execute(sock, msg, ["https://www.tiktok.com/@user/video/123"]);
   assert.equal(session.get(chat)?.type, "media_quality");
   assert.equal(session.get(chat)?.command, "tiktok");
