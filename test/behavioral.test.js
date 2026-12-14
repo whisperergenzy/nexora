@@ -141,7 +141,6 @@ test("Facebook and TikTok quality sessions record their initiating sender", asyn
 
 test("clear confirmation session records its initiator and expiry", async (t) => {
   const chat = "15550003333@s.whatsapp.net";
-  const before = Date.now();
   t.after(() => session.delete(chat));
 
   await clearCommand.execute(
@@ -150,10 +149,11 @@ test("clear confirmation session records its initiator and expiry", async (t) =>
   );
 
   const current = session.get(chat);
+  const checkedAt = Date.now();
   assert.equal(current?.type, "clear");
   assert.equal(current?.initiator, "15550003333");
-  assert.ok(current.expires > before);
-  assert.ok(current.expires <= before + 5 * 60 * 1000);
+  assert.ok(current.expires >= checkedAt);
+  assert.ok(current.expires <= checkedAt + 5 * 60 * 1000);
 });
 
 test("interactive schedule session records the initiating owner", async (t) => {
