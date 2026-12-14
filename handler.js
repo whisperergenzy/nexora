@@ -299,9 +299,16 @@ ${t(jid, "owner.afk_return_footer")}`
             session.get(jid) ||
             session.get(msg.key?.remoteJidAlt);
 
-        // Interactive confirmations are bound to their initiating sender.
-        // Group sessions must not be confirmable by other participants.
-        if (current && !isSessionInitiator(current, senderId)) return;
+        // World Chain accepts answers from whichever player owns the current turn.
+        // Other interactive sessions remain bound to their initiating sender.
+        if (current?.type === "world_chain") {
+            const world = require("./lib/world-chain");
+            if (world.isCurrentPlayer(msg, current.game)) {
+                return world.handleMessage(sock, msg, body, current);
+            }
+        } else if (current && !isSessionInitiator(current, senderId)) {
+            return;
+        }
 
         // ==========================================
         // DATABASE RESET CONFIRMATION
@@ -678,7 +685,7 @@ ${t(jid, "owner.afk_return_footer")}`
 
 // Group-admin commands must reach the group-admin permission check below.
     // All other non-menu commands remain restricted to the bot owner and sudo users.
-    if (cmd !== "menu" && permission !== "admin" && !isOwner && !isSudo) {
+    if (cmd !== "menu" && permission !== "public" && permission !== "admin" && !isOwner && !isSudo) {
         return;
     }
     if (permission === "creator" &&!identity.isCreator(msg)) {
