@@ -294,7 +294,7 @@ module.exports = {
   "owner.broadcast_usage": "📌 *𝑼𝒕𝒊𝒍𝒊𝒔𝒂𝒕𝒊𝒐𝒏 :*\n.broadcast <𝑚𝑒𝑠𝑠𝑎𝑔𝑒>",
   "owner.broadcast_done": "✅ 𝑫𝒊𝒇𝒇𝒖𝒔𝒊𝒐𝒏 𝒆𝒏𝒗𝒐𝒚𝒆́𝒆 𝒅𝒂𝒏𝒔 {count} 𝒈𝒓𝒐𝒖𝒑𝒆(𝒔).",
   "admin.need_owner_rights": "𝑱’𝒂𝒊 𝒃𝒆𝒔𝒐𝒊𝒏 𝒅𝒆𝒔 𝒅𝒓𝒐𝒊𝒕𝒔 𝒂𝒅𝒎𝒊𝒏 𝒑𝒐𝒖𝒓 𝒔𝒖𝒑𝒑𝒓𝒊𝒎𝒆𝒓 𝒅𝒆𝒔 𝒎𝒆𝒎𝒃𝒓𝒆𝒔.",
-  "admin.kickall_done": "✅ {{count}} 𝒎𝒆𝒎𝒃𝒓𝒆𝒔 𝒐𝒏𝒕 𝒆́𝒕𝒆́ 𝒔𝒖𝒑𝒑𝒓𝒊𝒎𝒆́𝒔.",
+  "admin.kickall_done": "✅ {{count}} 𝒎𝒆𝒎𝒃𝒓𝒆𝒔 𝒐𝒏𝒕 𝒆́𝒕𝒆́ 𝒔𝒖𝒑𝒑𝒓𝒊𝒎𝒆́𝒔.\n❌ 𝑬́𝒄𝒉𝒆𝒄𝒔 : {{failed}}",
   "admin.kickall_none": "𝑨𝒖𝒄𝒖𝒏 𝒎𝒆𝒎𝒃𝒓𝒆 𝒏𝒐𝒏 𝒂𝒅𝒎𝒊𝒏𝒊𝒔𝒕𝒓𝒂𝒕𝒆𝒖𝒓 𝒂̀ 𝒔𝒖𝒑𝒑𝒓𝒊𝒎𝒆𝒓.",
   "admin.bot_not_admin": "𝑱𝒆 𝒅𝒐𝒊𝒔 𝒆̂𝒕𝒓𝒆 𝒂𝒅𝒎𝒊𝒏𝒊𝒔𝒕𝒓𝒂𝒕𝒆𝒖𝒓 𝒑𝒐𝒖𝒓 𝒔𝒖𝒑𝒑𝒓𝒊𝒎𝒆𝒓 𝒅𝒆𝒔 𝒎𝒆𝒎𝒃𝒓𝒆𝒔.",
 
