@@ -940,4 +940,10 @@ module.exports = {
   "world.answer_expired": "⏰ Votre temps est écoulé. {state}",
   "world.answer_lives": "Vies restantes : {lives}.",
   "world.answer_eliminated": "Vous êtes éliminé.",
+  "world.game_over": "🏆 *𝑾𝑶𝑹𝑳𝑫 𝑪𝑯𝑨𝑰𝑵 — 𝑷𝑨𝑹𝑻𝑰𝑬 𝑻𝑬𝑹𝑴𝑰𝑵𝑬́𝑬*\n\nGagnant : *{winner}* (+50 points)\nScore final : {score}\n\nUtilisez .world leaderboard pour voir le classement.",
+  "world.game_ended": "🌍 *𝑾𝑶𝑹𝑳𝑫 𝑪𝑯𝑨𝑰𝑵 — 𝑭𝑰𝑵 𝑫𝑬 𝑷𝑨𝑹𝑻𝑰𝑬*\n\n{reason}",
+  "world.time_up": "⏰ Temps écoulé, @{player} ! {state}\n\nSuivant : *{next}*\nLettre requise : *{letter}*",
+  "world.correct": "✅ *{place}* ({category}) — +{points}{speed}{streak}\n\nJoueur suivant : *{next}*\nCommencez par : *{letter}*\n⏱️ 20 secondes | Lieux utilisés : {used}",
+  "world.speed_bonus": " +5 bonus de rapidité",
+  "world.streak_bonus": " + {points} bonus de série !",
 }
