@@ -10,6 +10,7 @@ const settings = require("../lib/settings");
 const scheduler = require("../lib/scheduler");
 const session = require("../lib/session");
 const scheduleCommand = require("../commands/owner/schedule");
+const clearCommand = require("../commands/owner/clear");
 const facebookCommand = require("../commands/media/facebook");
 const tiktokCommand = require("../commands/media/tiktok");
 
@@ -135,6 +136,24 @@ test("Facebook and TikTok quality sessions record their initiating sender", asyn
   assert.equal(session.get(chat)?.type, "media_quality");
   assert.equal(session.get(chat)?.command, "tiktok");
   assert.equal(session.get(chat)?.initiator, sender);
+});
+
+
+test("clear confirmation session records its initiator and expiry", async (t) => {
+  const chat = "15550003333@s.whatsapp.net";
+  const before = Date.now();
+  t.after(() => session.delete(chat));
+
+  await clearCommand.execute(
+    { sendMessage: async () => ({}) },
+    { key: { remoteJid: chat } }
+  );
+
+  const current = session.get(chat);
+  assert.equal(current?.type, "clear");
+  assert.equal(current?.initiator, "15550003333");
+  assert.ok(current.expires > before);
+  assert.ok(current.expires <= before + 5 * 60 * 1000);
 });
 
 test("interactive schedule session records the initiating owner", async (t) => {
