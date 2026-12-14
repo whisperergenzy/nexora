@@ -654,7 +654,7 @@ ${t(jid, "owner.afk_return_footer")}`
         cooldowns.set(key, now);
     }
 
-    const permission = command.permission || "public";
+    const permission = command.permission || "restricted";
 
     // ==========================================
     // COMMAND ACCESS CONTROL
