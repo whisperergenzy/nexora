@@ -3,8 +3,8 @@ const fs = require("fs");
 const path = require("path");
 const https = require("https");
 const http = require("http");
-const { download } = require("@silent-tech-offc/ttdl");
 const session = require("../../lib/session");
+const identity = require("../../lib/identity");
 
 function extractTikTokUrl(msg, args = []) {
     const text = args[0]?.trim() || "";
@@ -150,6 +150,7 @@ module.exports = {
             session.set(jid, {
                 type: "media_quality",
                 command: "tiktok",
+                initiator: identity.getSender(msg),
                 url,
                 expires: Date.now() + 60000
             });
@@ -192,6 +193,7 @@ module.exports = {
                 quality
             );
 
+            const { download } = require("@silent-tech-offc/ttdl");
             const result = await download(url);
 
             if (!result) {

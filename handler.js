@@ -56,6 +56,10 @@ async function isAdmin(sock, msg) {
         participant?.admin === "superadmin";
 }
 
+function isSessionInitiator(current, senderId) {
+    return Boolean(current?.initiator && current.initiator === senderId);
+}
+
 function loadCommands(dir = path.join(__dirname, "commands")) {
     const normalizedDir = path.resolve(dir);
     if (loadedCommandDirectories.has(normalizedDir)) return;
@@ -297,7 +301,7 @@ ${t(jid, "owner.afk_return_footer")}`
 
         // Interactive confirmations are bound to their initiating sender.
         // Group sessions must not be confirmable by other participants.
-        if (current?.initiator && current.initiator !== senderId) return;
+        if (current && !isSessionInitiator(current, senderId)) return;
 
         // ==========================================
         // DATABASE RESET CONFIRMATION
@@ -563,6 +567,17 @@ ${t(jid, "owner.afk_return_footer")}`
         }
 
         if (current?.type === "clear") {
+            if (Date.now() > current.expires) {
+                if (session.get(jid) === current) session.delete(jid);
+                const alternateJid = msg.key?.remoteJidAlt;
+                if (alternateJid && session.get(alternateJid) === current) {
+                    session.delete(alternateJid);
+                }
+                return sock.sendMessage(jid, {
+                    text: t(jid, "owner.clear_cancelled")
+                });
+            }
+
             switch (body) {
                 case "0":
                     session.delete(jid);
@@ -718,6 +733,7 @@ module.exports = {
     loadCommands,
     loadPluginCommands,
     isAdmin,
+    isSessionInitiator,
     handleMessage,
     commands,
 };

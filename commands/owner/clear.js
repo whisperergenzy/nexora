@@ -32,7 +32,8 @@ ${t(jid, "owner.clear_choose")}
 `;
 session.set(jid, {
     type: "clear",
-    initiator: identity.getSender(msg)
+    initiator: identity.getSender(msg),
+    expires: Date.now() + 5 * 60 * 1000
 });
         console.log("CLEAR SESSION:", 
                     session.get(jid));

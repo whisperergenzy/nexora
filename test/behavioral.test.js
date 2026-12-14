@@ -10,6 +10,9 @@ const settings = require("../lib/settings");
 const scheduler = require("../lib/scheduler");
 const session = require("../lib/session");
 const scheduleCommand = require("../commands/owner/schedule");
+const clearCommand = require("../commands/owner/clear");
+const facebookCommand = require("../commands/media/facebook");
+const tiktokCommand = require("../commands/media/tiktok");
 
 test("command loader loads a valid command and skips malformed modules", (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "nexora-commands-"));
@@ -107,6 +110,50 @@ test("stale session timeout cannot delete a newer session", () => {
   assert.equal(session.get(chat), newSession);
   assert.equal(session.deleteIfCurrent(chat, newSession), true);
   assert.equal(session.has(chat), false);
+});
+
+
+test("interactive session authorization fails closed without a matching initiator", () => {
+  assert.equal(handler.isSessionInitiator(null, "15550001111"), false);
+  assert.equal(handler.isSessionInitiator({ type: "media_quality" }, "15550001111"), false);
+  assert.equal(handler.isSessionInitiator({ type: "media_quality", initiator: "15550002222" }, "15550001111"), false);
+  assert.equal(handler.isSessionInitiator({ type: "media_quality", initiator: "15550001111" }, "15550001111"), true);
+});
+
+test("Facebook and TikTok quality sessions record their initiating sender", async (t) => {
+  const chat = "15550001111@s.whatsapp.net";
+  const sender = "15550001111";
+  const sock = { sendMessage: async () => ({}) };
+  const msg = { key: { remoteJid: chat } };
+  t.after(() => session.delete(chat));
+
+  await facebookCommand.execute(sock, msg, ["https://www.facebook.com/watch/?v=123"]);
+  assert.equal(session.get(chat)?.type, "media_quality");
+  assert.equal(session.get(chat)?.command, "facebook");
+  assert.equal(session.get(chat)?.initiator, sender);
+
+  await tiktokCommand.execute(sock, msg, ["https://www.tiktok.com/@user/video/123"]);
+  assert.equal(session.get(chat)?.type, "media_quality");
+  assert.equal(session.get(chat)?.command, "tiktok");
+  assert.equal(session.get(chat)?.initiator, sender);
+});
+
+
+test("clear confirmation session records its initiator and expiry", async (t) => {
+  const chat = "15550003333@s.whatsapp.net";
+  t.after(() => session.delete(chat));
+
+  await clearCommand.execute(
+    { sendMessage: async () => ({}) },
+    { key: { remoteJid: chat } }
+  );
+
+  const current = session.get(chat);
+  const checkedAt = Date.now();
+  assert.equal(current?.type, "clear");
+  assert.equal(current?.initiator, "15550003333");
+  assert.ok(current.expires >= checkedAt);
+  assert.ok(current.expires <= checkedAt + 5 * 60 * 1000);
 });
 
 test("interactive schedule session records the initiating owner", async (t) => {
