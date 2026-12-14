@@ -30,11 +30,16 @@ ${t(jid, "owner.clear_choose")}
 
 ❌ 0 - ${t(jid, "owner.cancel")}
 `;
-session.set(jid, {
+const started = session.start(jid, {
     type: "clear",
     initiator: identity.getSender(msg),
     expires: Date.now() + 5 * 60 * 1000
 });
+if (!started) {
+    return sock.sendMessage(jid, {
+        text: "Finish or cancel the current interactive session before starting another."
+    });
+}
         console.log("CLEAR SESSION:", 
                     session.get(jid));
 
