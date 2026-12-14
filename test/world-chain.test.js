@@ -54,3 +54,9 @@ test("advance skips eliminated players without skipping the next active player",
     world.advance(game, "guest");
     assert.equal(world.currentPlayer(game).id, "third");
 });
+
+test("World Chain command is explicitly public", () => {
+    const command = require("../commands/fun/world");
+    assert.equal(command.name, "world");
+    assert.equal(command.permission, "public");
+});
