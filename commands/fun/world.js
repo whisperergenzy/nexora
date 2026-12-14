@@ -108,7 +108,7 @@ module.exports = {
             const text = board.length
                 ? board.map((entry, index) => `${index + 1}. ${entry.name} — ${entry.score} pts — ${entry.wins} wins`).join("\n")
                 : tr("leaderboard_empty");
-            return sock.sendMessage(chat, { text: `🏆 *WORLD CHAIN LEADERBOARD*\n\n${text}` });
+            return sock.sendMessage(chat, { text: `${tr("leaderboard_title")}\n\n${text}` });
         }
 
         return sock.sendMessage(chat, { text: world.helpText(chat) });
