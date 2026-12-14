@@ -147,13 +147,19 @@ module.exports = {
         }
 
         if (!quality) {
-            session.set(jid, {
+            const started = session.start(jid, {
                 type: "media_quality",
                 command: "tiktok",
                 initiator: identity.getSender(msg),
                 url,
                 expires: Date.now() + 60000
             });
+
+            if (!started) {
+                return sock.sendMessage(jid, {
+                    text: "Finish or cancel the current interactive session before starting another."
+                });
+            }
 
             return sock.sendMessage(jid, {
                 text: t(jid, "tiktok_quality")
