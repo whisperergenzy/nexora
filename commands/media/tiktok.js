@@ -3,7 +3,6 @@ const fs = require("fs");
 const path = require("path");
 const https = require("https");
 const http = require("http");
-const { download } = require("@silent-tech-offc/ttdl");
 const session = require("../../lib/session");
 const identity = require("../../lib/identity");
 
@@ -194,6 +193,7 @@ module.exports = {
                 quality
             );
 
+            const { download } = require("@silent-tech-offc/ttdl");
             const result = await download(url);
 
             if (!result) {
