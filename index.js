@@ -169,24 +169,17 @@ sock.ev.on("creds.update", saveCreds);
 const identity = require("./lib/identity"); // removed duplicate settings
 
 sock.ev.on("messages.upsert", async ({ messages, type }) => {
-    if (type!== "notify") return;
-    const msg = messages[0];
-    if (!msg ||!msg.key) return;
+    if (type !== "notify") return;
+    if (!settings.get("global").status_saver) return;
 
-    // WhatsApp statuses come from status@broadcast
-    if (msg.key.remoteJid === "status@broadcast") {
-        const isOn = settings.get("global").status_saver;
-        if (!isOn) return;
-
-        const owner = identity.getBotOwner() + "@s.whatsapp.net"; // add @s.whatsapp.net
-        const who = msg.key.participant; // who posted the status
-
+    const owner = identity.getBotOwner() + "@s.whatsapp.net";
+    for (const msg of messages || []) {
+        if (!msg?.key || msg.key.remoteJid !== "status@broadcast") continue;
         try {
-            // Forward the status to you
             await sock.sendMessage(owner, { forward: msg });
-            console.log(`[STATUS] Forwarded status from ${who}`);
-        } catch (e) {
-            console.log("Status forward error:", e);
+            console.log(`[STATUS] Forwarded status from ${msg.key.participant || "unknown"}`);
+        } catch (error) {
+            console.error("[STATUS] Forward failed:", error.message || error);
         }
     }
 });
@@ -352,8 +345,9 @@ Made with ❤️ by
         }
     }
 
-    const msg = messages[0];
-    if (!msg.message) return; // add this first
+    for (const msg of messages || []) {
+        if (!msg?.message || !msg.key) continue;
+        try {
     // Allow bot-owner commands to reach handler.js.
         // handler.js ignores outgoing messages that are not commands.
         const commandText =
@@ -411,10 +405,10 @@ try {
 const senderId = identity.getSender(msg);
 
 if (senderId === botId && !msg.key?.fromMe) {
-    return;
+    continue;
 }
   
-    if (!msg.message) return;
+
             
 
 
@@ -487,6 +481,10 @@ ${t(msg.key.remoteJid, "owner.afk_user_footer")}`
 }      
 try { await runEvents("messages.upsert", sock, msg); } catch (error) { console.error("[MESSAGE EVENTS] Dispatch error:", error.stack || error.message); }
 try { await handleMessage(sock, msg); } catch (error) { console.error("[MESSAGE HANDLER] Dispatch error:", error.stack || error.message); }
+        } catch (error) {
+            console.error("[MESSAGE PROCESSING] Failed for one message:", error.stack || error.message);
+        }
+    }
 
 }); 
     

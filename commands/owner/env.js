@@ -85,7 +85,7 @@ module.exports = {
             env[key] = value;
             writeEnv(env);
             process.env[key] = value;
-            return sock.sendMessage(jid, { text: t(jid, "owner.env_saved").replace("{service}", KEYS[key]) });
+            return sock.sendMessage(jid, { text: t(jid, "owner.env_saved").replace("{service}", KEYS[key].label) });
         }
 
         if (action === "remove") {
@@ -96,7 +96,7 @@ module.exports = {
             delete env[key];
             delete process.env[key];
             writeEnv(env);
-            return sock.sendMessage(jid, { text: t(jid, "owner.env_removed").replace("{service}", KEYS[key]) });
+            return sock.sendMessage(jid, { text: t(jid, "owner.env_removed").replace("{service}", KEYS[key].label) });
         }
 
         if (action === "guide") {
