@@ -175,3 +175,36 @@ test("interactive schedule session records the initiating owner", async (t) => {
   assert.equal(session.get(chat)?.type, "schedule");
   assert.equal(session.get(chat)?.initiator, "15550001111");
 });
+
+
+test("new interactive sessions cannot overwrite an unexpired session", () => {
+  const chat = "15550004444@s.whatsapp.net";
+  const existing = { type: "schedule", expires: Date.now() + 60_000 };
+  const replacement = { type: "clear", expires: Date.now() + 60_000 };
+
+  assert.equal(session.start(chat, existing), true);
+  assert.equal(session.start(chat, replacement), false);
+  assert.equal(session.get(chat), existing);
+  assert.equal(session.deleteIfCurrent(chat, existing), true);
+});
+
+test("expired interactive sessions are replaced when a new session starts", () => {
+  const chat = "15550005555@s.whatsapp.net";
+  const expired = { type: "media_quality", expires: Date.now() - 1 };
+  const replacement = { type: "clear", expires: Date.now() + 60_000 };
+
+  session.set(chat, expired);
+  assert.equal(session.start(chat, replacement), true);
+  assert.equal(session.get(chat), replacement);
+  session.delete(chat);
+});
+
+test("sessions without an expiry cannot be silently overwritten", () => {
+  const chat = "15550006666@s.whatsapp.net";
+  const existing = { type: "legacy" };
+  session.set(chat, existing);
+
+  assert.equal(session.start(chat, { type: "replacement", expires: Date.now() + 60_000 }), false);
+  assert.equal(session.get(chat), existing);
+  session.delete(chat);
+});
