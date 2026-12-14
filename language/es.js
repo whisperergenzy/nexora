@@ -826,4 +826,7 @@ module.exports = {
   "world.correct": "✅ *{place}* ({category}) — +{points}{speed}{streak}\n\nSiguiente jugador: *{next}*\nEmpieza con: *{letter}*\n⏱️ 20 segundos | Lugares usados: {used}",
   "world.speed_bonus": " +5 bonus de rapidez",
   "world.streak_bonus": " + {points} bonus por racha.",
+  "world.left_game": "{player} salió de la partida.",
+  "world.host_stopped": "El anfitrión detuvo la partida.",
+  "world.finished_reason": "La partida ha terminado.",
 }
