@@ -10,7 +10,6 @@ module.exports = {
     usage: ".kickall",
 
     execute: async (sock, msg) => {
-
         const jid = msg.key.remoteJid;
 
         if (!jid.endsWith("@g.us")) {
@@ -20,7 +19,6 @@ module.exports = {
         }
 
         const metadata = await sock.groupMetadata(jid);
-
         const myNumber = sock.user.id
             .split("@")[0]
             .split(":")[0];
@@ -39,31 +37,29 @@ module.exports = {
             });
         }
 
-session.set(jid, {
-    type: "kickall",
-    initiator: identity.getSender(msg),
-    members,
-    expires: Date.now() + 30000
-});
+        const pendingSession = {
+            type: "kickall",
+            initiator: identity.getSender(msg),
+            members,
+            expires: Date.now() + 30000
+        };
+        session.set(jid, pendingSession);
 
-setTimeout(async () => {
+        setTimeout(async () => {
+            // An older timeout must not clear a newer confirmation request.
+            if (!session.deleteIfCurrent(jid, pendingSession)) {
+                return;
+            }
 
-    const current = session.get(jid);
+            try {
+                await sock.sendMessage(jid, {
+                    text: t(jid, "admin.kickall_expired")
+                });
+            } catch (error) {
+                console.error("[KICKALL] Expiry notification failed:", error.message);
+            }
+        }, 30000);
 
-    // Make sure this is still the same pending kickall
-    if (current?.type !== "kickall") {
-        return;
-    }
-
-    // Clear the session
-    session.delete(jid);
-
-    // Notify the group
-    await sock.sendMessage(jid, {
-        text: t(jid, "admin.kickall_expired")
-    });
-
-}, 30000);
         const warning = t(jid, "admin.kickall_confirm")
             .replace("{{count}}", members.length);
 

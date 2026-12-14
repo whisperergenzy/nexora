@@ -31,6 +31,7 @@ module.exports = {
 
             session.set(jid, {
                 type: "schedule",
+                initiator: identity.getSender(msg),
                 step: "jid",
                 expires: Date.now() + 10 * 60 * 1000,
                 data: {}

@@ -16,13 +16,44 @@ const session = require("./lib/session");
 async function isAdmin(sock, msg) {
     const jid = msg.key?.remoteJid || "";
     if (!jid.endsWith("@g.us")) return false;
+
     let metadata;
-    try { metadata = await sock.groupMetadata(jid); }
-    catch (error) { console.error("[PERMISSIONS] Could not fetch group metadata:", error.message); return false; }
-    const sender = msg.key?.participant || "";
-    const normalize = value => String(value || "").replace(/:\d+@/, "@");
-    const participant = (metadata?.participants || []).find(p => normalize(p.id || p.jid) === normalize(sender));
-    return participant?.admin === "admin" || participant?.admin === "superadmin";
+    try {
+        metadata = await sock.groupMetadata(jid);
+    } catch (error) {
+        console.error("[PERMISSIONS] Could not fetch group metadata:", error.message);
+        return false;
+    }
+
+    const identity = require("./lib/identity");
+    const normalize = value => identity.normalize(
+        String(value || "").replace(/:\\d+@/, "@")
+    );
+
+    // Baileys may expose a sender as a LID, a phone-number JID,
+    // or an alternate JID depending on the message and device.
+    const senderIds = [
+        msg.key?.participant,
+        msg.key?.participantAlt,
+        msg.key?.remoteJidAlt,
+        identity.getSender(msg)
+    ].filter(Boolean).map(normalize).filter(Boolean);
+
+    if (!senderIds.length) return false;
+
+    const participant = (metadata?.participants || []).find(item => {
+        const participantIds = [
+            item.id,
+            item.jid,
+            item.lid,
+            item.phoneNumber
+        ].filter(Boolean).map(normalize).filter(Boolean);
+
+        return participantIds.some(id => senderIds.includes(id));
+    });
+
+    return participant?.admin === "admin" ||
+        participant?.admin === "superadmin";
 }
 
 function loadCommands(dir = path.join(__dirname, "commands")) {
