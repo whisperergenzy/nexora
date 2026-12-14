@@ -42,19 +42,19 @@ module.exports = {
             }, { quoted: msg });
         }
 
-        const existing = session.get(jid);
-
-        if (existing?.type === "resetdb") {
-            session.delete(jid);
-        }
-
-        session.set(jid, {
+        const started = session.start(jid, {
             type: "resetdb",
             initiator: identity.getSender(msg),
             file: filename,
             mode,
             expires: Date.now() + 60 * 1000
         });
+
+        if (!started) {
+            return sock.sendMessage(jid, {
+                text: "Finish or cancel the current interactive session before starting another."
+            });
+        }
 
         return sock.sendMessage(jid, {
             text: t(jid, "owner.resetdb_confirm")

@@ -29,13 +29,19 @@ module.exports = {
                 });
             }
 
-            session.set(jid, {
+            const started = session.start(jid, {
                 type: "schedule",
                 initiator: identity.getSender(msg),
                 step: "jid",
                 expires: Date.now() + 10 * 60 * 1000,
                 data: {}
             });
+
+            if (!started) {
+                return sock.sendMessage(jid, {
+                    text: "Finish or cancel the current interactive session before starting another."
+                });
+            }
 
             return sock.sendMessage(jid, {
                 text: t(jid, "schedule_step_jid")
@@ -163,13 +169,19 @@ module.exports = {
             });
         }
 
-        session.set(jid, {
+        const started = session.start(jid, {
             type: "schedule",
             initiator: identity.getSender(msg),
             step: "jid",
             expires: Date.now() + 10 * 60 * 1000,
             data: {}
         });
+
+        if (!started) {
+            return sock.sendMessage(jid, {
+                text: "Finish or cancel the current interactive session before starting another."
+            });
+        }
 
         return sock.sendMessage(jid, {
             text: t(jid, "schedule_step_jid")

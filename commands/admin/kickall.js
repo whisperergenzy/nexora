@@ -43,7 +43,11 @@ module.exports = {
             members,
             expires: Date.now() + 30000
         };
-        session.set(jid, pendingSession);
+        if (!session.start(jid, pendingSession)) {
+            return sock.sendMessage(jid, {
+                text: "Finish or cancel the current interactive session before starting another."
+            });
+        }
 
         setTimeout(async () => {
             // An older timeout must not clear a newer confirmation request.
