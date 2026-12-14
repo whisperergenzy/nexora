@@ -699,6 +699,11 @@ ${t(jid, "owner.afk_return_footer")}`
         return sock.sendMessage(sender, { text: t("sudo_only") });
     }
     if (permission === "admin") {
+        // Admin-level commands are reserved for the bot owner.
+        // WhatsApp group-admin status does not grant NEXORA admin access.
+        if (!isOwner) {
+            return sock.sendMessage(sender, { text: t("owner_only") });
+        }
         if (!jid.endsWith("@g.us")) {
             return sock.sendMessage(jid, { text: t("group_only") });
         }
