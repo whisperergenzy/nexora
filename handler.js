@@ -655,7 +655,7 @@ ${t(jid, "owner.afk_return_footer")}`
         cooldowns.set(key, now);
     }
 
-    const permission = command.permission || "restricted";
+    const permission = command.permission || "public";
 
     // ==========================================
     // COMMAND ACCESS CONTROL
@@ -686,7 +686,7 @@ ${t(jid, "owner.afk_return_footer")}`
 
 // Group-admin commands must reach the group-admin permission check below.
     // All other non-menu commands remain restricted to the bot owner and sudo users.
-    if (cmd !== "menu" && permission !== "public" && permission !== "admin" && !isOwner && !isSudo) {
+    if (cmd !== "menu" && permission !== "admin" && !isOwner && !isSudo) {
         return;
     }
     if (permission === "creator" &&!identity.isCreator(msg)) {
