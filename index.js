@@ -408,7 +408,7 @@ if (senderId === botId && !msg.key?.fromMe) {
     continue;
 }
   
-    if (!msg.message) return;
+
             
 
 
