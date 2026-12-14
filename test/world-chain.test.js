@@ -42,3 +42,15 @@ test("turn order advances and score formatting includes lives", () => {
     assert.equal(world.currentPlayer(game).id, "guest");
     assert.match(world.formatScores(game), /Guest/);
 });
+
+test("advance skips eliminated players without skipping the next active player", () => {
+    const game = world.createGame("group@g.us", "host", "Host");
+    world.joinGame(game, "guest", "Guest");
+    world.joinGame(game, "third", "Third");
+    game.status = "active";
+    game.players[0].lives = 0;
+    world.advance(game, "host");
+    assert.equal(world.currentPlayer(game).id, "guest");
+    world.advance(game, "guest");
+    assert.equal(world.currentPlayer(game).id, "third");
+});
