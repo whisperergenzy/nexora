@@ -1,6 +1,7 @@
 const session = require("../../lib/session");
 const identity = require("../../lib/identity");
 const world = require("../../lib/world-chain");
+const { t } = require("../../lib/lang");
 
 module.exports = {
     name: "world",
@@ -11,21 +12,23 @@ module.exports = {
 
     async execute(sock, msg, args) {
         const chat = msg.key.remoteJid;
+        const tr = (key) => t(chat, `world.${key}`);
+        const fmt = (key, values = {}) => Object.entries(values).reduce((out, [name, value]) => out.replaceAll(`{${name}}`, String(value)), tr(key));
         const senderId = identity.getSender(msg);
         const senderName = msg.pushName || senderId;
         const subcommand = String(args[0] || "help").toLowerCase();
         let current = session.get(chat);
 
         if (subcommand === "help") {
-            return sock.sendMessage(chat, { text: world.helpText() });
+            return sock.sendMessage(chat, { text: world.helpText(chat) });
         }
 
         if (subcommand === "create") {
             if (!chat.endsWith("@g.us")) {
-                return sock.sendMessage(chat, { text: "🌍 World Chain multiplayer games can only be created in a WhatsApp group." });
+                return sock.sendMessage(chat, { text: tr("group_only") });
             }
             if (current?.type === "world_chain") {
-                return sock.sendMessage(chat, { text: "A World Chain lobby or game is already active in this group." });
+                return sock.sendMessage(chat, { text: tr("active_exists") });
             }
             const game = world.createGame(chat, senderId, senderName);
             const sessionRef = {
@@ -35,10 +38,10 @@ module.exports = {
                 game
             };
             if (!session.start(chat, sessionRef)) {
-                return sock.sendMessage(chat, { text: "Finish or cancel the current interactive session before creating a game." });
+                return sock.sendMessage(chat, { text: tr("session_busy") });
             }
             return sock.sendMessage(chat, {
-                text: `🌍 *WORLD CHAIN LOBBY OPENED*\n\nHost: *${senderName}*\nPlayers: 1/${20}\n\nOther players: send *.world join*\nHost: send *.world start* when at least 2 players have joined.\n\nUse *.world help* for the rules.`
+                text: fmt("lobby_opened", { host: senderName, players: game.players.length })
             });
         }
 
@@ -47,48 +50,48 @@ module.exports = {
                 const board = world.getLeaderboard();
                 const text = board.length
                     ? board.map((entry, index) => `${index + 1}. ${entry.name} — ${entry.score} pts — ${entry.wins} wins`).join("\n")
-                    : "No World Chain scores recorded yet.";
-                return sock.sendMessage(chat, { text: `🏆 *WORLD CHAIN LEADERBOARD*\n\n${text}` });
+                    : tr("leaderboard_empty");
+                return sock.sendMessage(chat, { text: `${tr("leaderboard_title")}\n\n${text}` });
             }
-            return sock.sendMessage(chat, { text: "No World Chain game is active here. Use *.world create* to open a lobby." });
+            return sock.sendMessage(chat, { text: tr("no_active") });
         }
 
         const game = current.game;
         if (subcommand === "join") {
             const result = world.joinGame(game, senderId, senderName);
             const messages = {
-                already_started: "This game has already started.",
-                already_joined: "You are already in this lobby.",
-                full: "This lobby is full (20 players maximum)."
+                already_started: tr("already_started"),
+                already_joined: tr("already_joined"),
+                full: tr("full")
             };
             if (!result.ok) return sock.sendMessage(chat, { text: messages[result.reason] });
-            return sock.sendMessage(chat, { text: `✅ *${senderName}* joined World Chain! Players: ${game.players.length}/20.` });
+            return sock.sendMessage(chat, { text: fmt("joined", { player: senderName, players: game.players.length }) });
         }
 
         if (subcommand === "start") {
             if (senderId !== game.hostId) {
-                return sock.sendMessage(chat, { text: "Only the game host can start World Chain." });
+                return sock.sendMessage(chat, { text: tr("host_only_start") });
             }
             const result = world.startGame(sock, current);
             if (!result.ok) {
-                return sock.sendMessage(chat, { text: result.reason === "need_players" ? "At least 2 players are required. Invite the group with *.world join*." : "This game has already started." });
+                return sock.sendMessage(chat, { text: result.reason === "need_players" ? tr("need_players") : tr("already_started") });
             }
             const first = world.currentPlayer(game);
             return sock.sendMessage(chat, {
-                text: `🌍 *WORLD CHAIN STARTED!*\n\nPlayers: ${game.players.length}\nFirst turn: *${first.name}*\nFirst answer can be any valid geographical place.\n⏱️ 20 seconds per turn.\n\nSend your place name as a normal group message!`
+                text: fmt("started", { players: game.players.length, player: first.name })
             });
         }
 
         if (subcommand === "leave") {
             const result = world.leaveGame(sock, current, senderId);
-            if (!result.ok) return sock.sendMessage(chat, { text: "You are not an active player in this game." });
-            if (!result.ended) return sock.sendMessage(chat, { text: `${senderName} left World Chain.` });
+            if (!result.ok) return sock.sendMessage(chat, { text: tr("not_active_player") });
+            if (!result.ended) return sock.sendMessage(chat, { text: fmt("left", { player: senderName }) });
             return;
         }
 
         if (subcommand === "stop") {
             if (senderId !== game.hostId) {
-                return sock.sendMessage(chat, { text: "Only the game host can stop World Chain." });
+                return sock.sendMessage(chat, { text: tr("host_only_stop") });
             }
             world.stopGame(sock, current);
             return;
@@ -96,7 +99,7 @@ module.exports = {
 
         if (subcommand === "score") {
             return sock.sendMessage(chat, {
-                text: `🌍 *WORLD CHAIN SCORES*\n\nStatus: ${game.status}\nLast place: ${game.lastPlace || "Not started"}\nRequired letter: ${game.requiredLetter || "Any"}\n\n${world.formatScores(game)}`
+                text: `${tr("scores_title")}\n\n${tr("status")}: ${game.status}\n${tr("last_place")}: ${game.lastPlace || tr("not_started")}\n${tr("required_letter")}: ${game.requiredLetter || tr("any")}\n\n${world.formatScores(game)}`
             });
         }
 
@@ -104,10 +107,10 @@ module.exports = {
             const board = world.getLeaderboard();
             const text = board.length
                 ? board.map((entry, index) => `${index + 1}. ${entry.name} — ${entry.score} pts — ${entry.wins} wins`).join("\n")
-                : "No World Chain scores recorded yet.";
+                : tr("leaderboard_empty");
             return sock.sendMessage(chat, { text: `🏆 *WORLD CHAIN LEADERBOARD*\n\n${text}` });
         }
 
-        return sock.sendMessage(chat, { text: world.helpText() });
+        return sock.sendMessage(chat, { text: world.helpText(chat) });
     }
 };
