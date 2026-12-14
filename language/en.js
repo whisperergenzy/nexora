@@ -932,4 +932,5 @@ module.exports = {
   "world.left_game": "{player} left the game.",
   "world.host_stopped": "The host stopped the game.",
   "world.finished_reason": "The game has ended.",
+  "world.ran_out_of_lives": "{player} ran out of lives.",
 }
