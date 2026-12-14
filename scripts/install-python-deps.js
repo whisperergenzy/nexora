@@ -100,7 +100,7 @@ async function main() {
 
     console.log("Installing Python dependencies inside .venv...");
     run(PYTHON, ["-m", "pip", "install", "-r", requirementsPath]);
-    fs.writeFileSync(stampPath, requirementsHash + "\\n", { mode: 0o600 });
+    fs.writeFileSync(stampPath, requirementsHash + "\n", { mode: 0o600 });
 
     console.log("Python dependencies installed successfully.");
 }
