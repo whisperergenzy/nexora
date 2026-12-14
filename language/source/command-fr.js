@@ -141,4 +141,5 @@ autoreact: "Réagir automatiquement aux messages",
   "password": "Générer un mot de passe sécurisé",
   "trans": "Traduire un texte dans une autre langue",
   "warnlimit": "Définir le maximum d'avertissements avant d'expulser un membre",
+  "world": "🌍 𝗝𝗼𝘂𝗲𝗿 𝗮̀ 𝘂𝗻 𝗷𝗲𝘂 𝗱𝗲 𝗰𝗵𝗮𝗶̂𝗻𝗲 𝗴𝗲́𝗼𝗴𝗿𝗮𝗽𝗵𝗶𝗾𝘂𝗲 𝗺𝘂𝗹𝘁𝗶𝗷𝗼𝘂𝗲𝘂𝗿.",
 };
