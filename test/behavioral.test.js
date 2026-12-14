@@ -39,6 +39,25 @@ test("admin permission check recognizes admin and rejects non-admin", async () =
   assert.equal(await handler.isAdmin(sock, { key: { remoteJid: "group@g.us", participant: "456@s.whatsapp.net" } }), false);
 });
 
+test("admin permission check recognizes phone-number alternate for LID sender", async () => {
+  const sock = {
+    groupMetadata: async () => ({
+      participants: [
+        { id: "15551234567@s.whatsapp.net", admin: "admin" }
+      ]
+    })
+  };
+  const msg = {
+    key: {
+      remoteJid: "group@g.us",
+      participant: "opaque-user@lid",
+      remoteJidAlt: "15551234567@s.whatsapp.net"
+    }
+  };
+
+  assert.equal(await handler.isAdmin(sock, msg), true);
+});
+
 test("event dispatch continues after a failing event handler", async () => {
   const trigger = "test.behavioral." + process.pid;
   let laterRan = false;
