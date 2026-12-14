@@ -56,6 +56,10 @@ async function isAdmin(sock, msg) {
         participant?.admin === "superadmin";
 }
 
+function isSessionInitiator(current, senderId) {
+    return Boolean(current?.initiator && current.initiator === senderId);
+}
+
 function loadCommands(dir = path.join(__dirname, "commands")) {
     const normalizedDir = path.resolve(dir);
     if (loadedCommandDirectories.has(normalizedDir)) return;
@@ -297,7 +301,7 @@ ${t(jid, "owner.afk_return_footer")}`
 
         // Interactive confirmations are bound to their initiating sender.
         // Group sessions must not be confirmable by other participants.
-        if (current?.initiator && current.initiator !== senderId) return;
+        if (current && !isSessionInitiator(current, senderId)) return;
 
         // ==========================================
         // DATABASE RESET CONFIRMATION
@@ -718,6 +722,7 @@ module.exports = {
     loadCommands,
     loadPluginCommands,
     isAdmin,
+    isSessionInitiator,
     handleMessage,
     commands,
 };
