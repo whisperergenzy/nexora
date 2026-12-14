@@ -133,6 +133,8 @@ async function startBot() {
         global.sock = sock;
         global.sockReady = false;
 
+const outgoingMessageGuard = require("./lib/outgoing-message-guard");
+
 const originalSendMessage = sock.sendMessage.bind(sock);
 
 sock.sendMessage = async (jid, content, options) => {
@@ -160,7 +162,9 @@ sock.sendMessage = async (jid, content, options) => {
         console.log("PRESENCE ERROR:", err);
     }
 
-    return originalSendMessage(jid, content, options);
+    const sentMessage = await originalSendMessage(jid, content, options);
+    outgoingMessageGuard.remember(sentMessage?.key);
+    return sentMessage;
 }; // <- THIS } WAS MISSING
 
 sock.ev.on("creds.update", saveCreds);
@@ -347,6 +351,9 @@ Made with ❤️ by
 
     for (const msg of messages || []) {
         if (!msg?.message || !msg.key) continue;
+        // Ignore echoes of messages sent by this socket. They must never be
+        // reprocessed as interactive-session answers (for example World Chain).
+        if (outgoingMessageGuard.isBotSent(msg.key)) continue;
         try {
     // Allow bot-owner commands to reach handler.js.
         // handler.js ignores outgoing messages that are not commands.
