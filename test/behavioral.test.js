@@ -8,6 +8,8 @@ const handler = require("../handler");
 const eventHandler = require("../eventHandler");
 const settings = require("../lib/settings");
 const scheduler = require("../lib/scheduler");
+const session = require("../lib/session");
+const scheduleCommand = require("../commands/owner/schedule");
 
 test("command loader loads a valid command and skips malformed modules", (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "nexora-commands-"));
@@ -67,10 +69,43 @@ test("settings merge safely handles invalid root types", () => {
   }
 });
 
-
 test("scheduler stop clears its timer and connection reference", () => {
   scheduler.start(null);
   assert.equal(scheduler.isRunning(), true);
   scheduler.stop();
   assert.equal(scheduler.isRunning(), false);
+});
+
+test("stale session timeout cannot delete a newer session", () => {
+  const chat = "15550001111@s.whatsapp.net";
+  const oldSession = { type: "kickall" };
+  const newSession = { type: "kickall" };
+
+  session.set(chat, oldSession);
+  session.set(chat, newSession);
+
+  assert.equal(session.deleteIfCurrent(chat, oldSession), false);
+  assert.equal(session.get(chat), newSession);
+  assert.equal(session.deleteIfCurrent(chat, newSession), true);
+  assert.equal(session.has(chat), false);
+});
+
+test("interactive schedule session records the initiating owner", async (t) => {
+  const chat = "15550001111@s.whatsapp.net";
+  const previousSock = global.sock;
+  global.sock = { user: { id: "15550001111@s.whatsapp.net" } };
+  t.after(() => {
+    session.delete(chat);
+    if (previousSock === undefined) delete global.sock;
+    else global.sock = previousSock;
+  });
+
+  await scheduleCommand.execute(
+    { sendMessage: async () => ({}) },
+    { key: { remoteJid: chat, fromMe: true } },
+    []
+  );
+
+  assert.equal(session.get(chat)?.type, "schedule");
+  assert.equal(session.get(chat)?.initiator, "15550001111");
 });
