@@ -923,4 +923,10 @@ module.exports = {
   "world.answer_expired": "⏰ Your time expired. {state}",
   "world.answer_lives": "Lives left: {lives}.",
   "world.answer_eliminated": "You are eliminated.",
+  "world.game_over": "🏆 *𝑾𝑶𝑹𝑳𝑫 𝑪𝑯𝑨𝑰𝑵 — 𝑮𝑨𝑴𝑬 𝑶𝑽𝑬𝑹*\n\nWinner: *{winner}* (+50 points)\nFinal score: {score}\n\nUse .world leaderboard to see the rankings.",
+  "world.game_ended": "🌍 *𝑾𝑶𝑹𝑳𝑫 𝑪𝑯𝑨𝑰𝑵 — 𝑮𝑨𝑴𝑬 𝑬𝑵𝑫𝑬𝑫*\n\n{reason}",
+  "world.time_up": "⏰ Time is up, @{player}! {state}\n\nNext: *{next}*\nRequired letter: *{letter}*",
+  "world.correct": "✅ *{place}* ({category}) — +{points}{speed}{streak}\n\nNext player: *{next}*\nStart with: *{letter}*\n⏱️ 20 seconds | Used places: {used}",
+  "world.speed_bonus": " +5 speed bonus",
+  "world.streak_bonus": " + {points} streak bonus!",
 }
