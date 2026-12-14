@@ -686,7 +686,7 @@ ${t(jid, "owner.afk_return_footer")}`
 
 // Group-admin commands must reach the group-admin permission check below.
     // All other non-menu commands remain restricted to the bot owner and sudo users.
-    if (cmd !== "menu" && permission !== "admin" && !isOwner && !isSudo) {
+    if (cmd !== "menu" && !isOwner && !isSudo) {
         return;
     }
     if (permission === "creator" &&!identity.isCreator(msg)) {
