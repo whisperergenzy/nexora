@@ -567,6 +567,17 @@ ${t(jid, "owner.afk_return_footer")}`
         }
 
         if (current?.type === "clear") {
+            if (Date.now() > current.expires) {
+                if (session.get(jid) === current) session.delete(jid);
+                const alternateJid = msg.key?.remoteJidAlt;
+                if (alternateJid && session.get(alternateJid) === current) {
+                    session.delete(alternateJid);
+                }
+                return sock.sendMessage(jid, {
+                    text: t(jid, "owner.clear_cancelled")
+                });
+            }
+
             switch (body) {
                 case "0":
                     session.delete(jid);
