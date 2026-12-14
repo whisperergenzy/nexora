@@ -829,4 +829,5 @@ module.exports = {
   "world.left_game": "{player} salió de la partida.",
   "world.host_stopped": "El anfitrión detuvo la partida.",
   "world.finished_reason": "La partida ha terminado.",
+  "world.ran_out_of_lives": "{player} se quedó sin vidas.",
 }
