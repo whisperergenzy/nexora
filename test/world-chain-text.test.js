@@ -15,6 +15,6 @@ test("preserves placeholders and runnable World Chain commands", () => {
 test("styles dynamic names and accented text without changing existing mathematical letters", () => {
     const styled = styleWorldText("¡Se acabó el tiempo, José! 𝑾𝑶𝑹𝑳𝑫");
     assert.match(styled, /𝑺𝒆/);
-    assert.match(styled, /𝑱𝒐́𝒔𝒆́/);
+    assert.match(styled, /𝑱𝒐𝒔𝒆́/);
     assert.ok(styled.endsWith("𝑾𝑶𝑹𝑳𝑫"));
 });
