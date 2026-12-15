@@ -2,6 +2,7 @@ const session = require("../../lib/session");
 const identity = require("../../lib/identity");
 const world = require("../../lib/world-chain");
 const { t } = require("../../lib/lang");
+const { sendWorldMessage } = require("../../lib/world-chain-text");
 
 module.exports = {
     name: "world",
@@ -20,15 +21,15 @@ module.exports = {
         let current = session.get(chat);
 
         if (subcommand === "help") {
-            return sock.sendMessage(chat, { text: world.helpText(chat) });
+            return sendWorldMessage(sock, chat, { text: world.helpText(chat) });
         }
 
         if (subcommand === "create") {
             if (!chat.endsWith("@g.us")) {
-                return sock.sendMessage(chat, { text: tr("group_only") });
+                return sendWorldMessage(sock, chat, { text: tr("group_only") });
             }
             if (current?.type === "world_chain") {
-                return sock.sendMessage(chat, { text: tr("active_exists") });
+                return sendWorldMessage(sock, chat, { text: tr("active_exists") });
             }
             const game = world.createGame(chat, senderId, senderName);
             const sessionRef = {
@@ -38,9 +39,9 @@ module.exports = {
                 game
             };
             if (!session.start(chat, sessionRef)) {
-                return sock.sendMessage(chat, { text: tr("session_busy") });
+                return sendWorldMessage(sock, chat, { text: tr("session_busy") });
             }
-            return sock.sendMessage(chat, {
+            return sendWorldMessage(sock, chat, {
                 text: fmt("lobby_opened", { host: senderName, players: game.players.length })
             });
         }
@@ -51,9 +52,9 @@ module.exports = {
                 const text = board.length
                     ? board.map((entry, index) => `${index + 1}. ${entry.name} — ${entry.score} pts — ${entry.wins} wins`).join("\n")
                     : tr("leaderboard_empty");
-                return sock.sendMessage(chat, { text: `${tr("leaderboard_title")}\n\n${text}` });
+                return sendWorldMessage(sock, chat, { text: `${tr("leaderboard_title")}\n\n${text}` });
             }
-            return sock.sendMessage(chat, { text: tr("no_active") });
+            return sendWorldMessage(sock, chat, { text: tr("no_active") });
         }
 
         const game = current.game;
@@ -64,41 +65,41 @@ module.exports = {
                 already_joined: tr("already_joined"),
                 full: tr("full")
             };
-            if (!result.ok) return sock.sendMessage(chat, { text: messages[result.reason] });
-            return sock.sendMessage(chat, { text: fmt("joined", { player: senderName, players: game.players.length }) });
+            if (!result.ok) return sendWorldMessage(sock, chat, { text: messages[result.reason] });
+            return sendWorldMessage(sock, chat, { text: fmt("joined", { player: senderName, players: game.players.length }) });
         }
 
         if (subcommand === "start") {
             if (senderId !== game.hostId) {
-                return sock.sendMessage(chat, { text: tr("host_only_start") });
+                return sendWorldMessage(sock, chat, { text: tr("host_only_start") });
             }
             const result = world.startGame(sock, current);
             if (!result.ok) {
-                return sock.sendMessage(chat, { text: result.reason === "need_players" ? tr("need_players") : tr("already_started") });
+                return sendWorldMessage(sock, chat, { text: result.reason === "need_players" ? tr("need_players") : tr("already_started") });
             }
             const first = world.currentPlayer(game);
-            return sock.sendMessage(chat, {
+            return sendWorldMessage(sock, chat, {
                 text: fmt("started", { players: game.players.length, player: first.name })
             });
         }
 
         if (subcommand === "leave") {
             const result = world.leaveGame(sock, current, senderId);
-            if (!result.ok) return sock.sendMessage(chat, { text: tr("not_active_player") });
-            if (!result.ended) return sock.sendMessage(chat, { text: fmt("left", { player: senderName }) });
+            if (!result.ok) return sendWorldMessage(sock, chat, { text: tr("not_active_player") });
+            if (!result.ended) return sendWorldMessage(sock, chat, { text: fmt("left", { player: senderName }) });
             return;
         }
 
         if (subcommand === "stop") {
             if (senderId !== game.hostId) {
-                return sock.sendMessage(chat, { text: tr("host_only_stop") });
+                return sendWorldMessage(sock, chat, { text: tr("host_only_stop") });
             }
             world.stopGame(sock, current);
             return;
         }
 
         if (subcommand === "score") {
-            return sock.sendMessage(chat, {
+            return sendWorldMessage(sock, chat, {
                 text: `${tr("scores_title")}\n\n${tr("status")}: ${game.status}\n${tr("last_place")}: ${game.lastPlace || tr("not_started")}\n${tr("required_letter")}: ${game.requiredLetter || tr("any")}\n\n${world.formatScores(game)}`
             });
         }
@@ -108,9 +109,9 @@ module.exports = {
             const text = board.length
                 ? board.map((entry, index) => `${index + 1}. ${entry.name} — ${entry.score} pts — ${entry.wins} wins`).join("\n")
                 : tr("leaderboard_empty");
-            return sock.sendMessage(chat, { text: `${tr("leaderboard_title")}\n\n${text}` });
+            return sendWorldMessage(sock, chat, { text: `${tr("leaderboard_title")}\n\n${text}` });
         }
 
-        return sock.sendMessage(chat, { text: world.helpText(chat) });
+        return sendWorldMessage(sock, chat, { text: world.helpText(chat) });
     }
 };
