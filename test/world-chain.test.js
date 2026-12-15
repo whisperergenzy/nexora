@@ -83,7 +83,7 @@ test("a timed-out turn is processed only once even if the timer and answer race"
     assert.equal(game.players[0].lives, 2);
     assert.equal(world.currentPlayer(game).id, "guest");
     assert.equal(messages.length, 1);
-    assert.match(messages[0].payload.text, /Time is up/i);
+    assert.match(messages[0].payload.text, /𝑻𝒊𝒎𝒆 𝒊𝒔 𝒖𝒑/);
 
     session.delete(game.chat);
 });
