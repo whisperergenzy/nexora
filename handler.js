@@ -686,7 +686,10 @@ ${t(jid, "owner.afk_return_footer")}`
 
 // Group-admin commands must reach the group-admin permission check below.
     // All other non-menu commands remain restricted to the bot owner and sudo users.
-    if (cmd !== "menu" && !isOwner && !isSudo) {
+    // World Chain is a group game: any group member may join or play.
+    // Other non-menu commands remain restricted to the bot owner and sudo users.
+    const isWorldCommand = cmd === "world" || cmd === "worldchain";
+    if (cmd !== "menu" && !isWorldCommand && !isOwner && !isSudo) {
         return;
     }
     if (permission === "creator" &&!identity.isCreator(msg)) {
