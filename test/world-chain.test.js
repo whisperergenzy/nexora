@@ -60,3 +60,30 @@ test("World Chain command is explicitly public", () => {
     assert.equal(command.name, "world");
     assert.equal(command.permission, "public");
 });
+
+test("a timed-out turn is processed only once even if the timer and answer race", async () => {
+    const session = require("../lib/session");
+    const game = world.createGame("timeout-test@g.us", "host", "Host");
+    world.joinGame(game, "guest", "Guest");
+    game.status = "active";
+    game.turn = 7;
+    game.turnExpires = Date.now() - 1;
+    const sessionRef = { type: "world_chain", game };
+    session.set(game.chat, sessionRef);
+    const messages = [];
+    const sock = {
+        sendMessage: async (chat, payload) => {
+            messages.push({ chat, payload });
+            return {};
+        }
+    };
+
+    assert.equal(await world.expireTurn(sock, sessionRef, 7), true);
+    assert.equal(await world.expireTurn(sock, sessionRef, 7), false);
+    assert.equal(game.players[0].lives, 2);
+    assert.equal(world.currentPlayer(game).id, "guest");
+    assert.equal(messages.length, 1);
+    assert.match(messages[0].payload.text, /Time is up/i);
+
+    session.delete(game.chat);
+});
