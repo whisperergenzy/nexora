@@ -471,7 +471,7 @@ module.exports = {
             await sock.sendMessage(jid, {
                 text:
                     tr(jid, "tools.apk_not_found", { query: input }) +
-                    `\\n\\nDetails: ${String(error.message || "Unknown search error").slice(0, 180)}`
+                    `\n\nDetails: ${String(error.message || "Unknown search error").slice(0, 180)}`
             });
         }
     }
