@@ -645,7 +645,7 @@ module.exports = {
   "tools.apk_size": "𝑺𝒊𝒛𝒆",
   "tools.apk_title": "📦 {name}",
   "tools.apk_too_long": "❌ 𝑨𝒑𝒑 𝒏𝒂𝒎𝒆 𝒊𝒔 𝒕𝒐𝒐 𝒍𝒐𝒏𝒈.",
-  "tools.apk_usage": "𝑼𝒔𝒂𝒈𝒆: .apk <app name>\\n.apk <number>",
+  "tools.apk_usage": "𝑼𝒔𝒂𝒈𝒆: .apk <app name>\n.apk <number>",
   "tools.apk_version": "𝑽𝒆𝒓𝒔𝒊𝒐𝒏",
   "tools.apk_versions_failed": "❌ 𝑰 𝒄𝒐𝒖𝒍𝒅 𝒏𝒐𝒕 𝒇𝒊𝒏𝒅 𝒗𝒆𝒓𝒔𝒊𝒐𝒏𝒔 𝒇𝒐𝒓 𝒕𝒉𝒊𝒔 𝒂𝒑𝒑.",
   "tools.autogoodnight_disabled": "*𝑨𝒖𝒕𝒐 𝒈𝒐𝒐𝒅 𝒏𝒊𝒈𝒉𝒕 𝒅𝒊𝒔𝒂𝒃𝒍𝒆𝒅.*",
