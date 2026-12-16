@@ -134,6 +134,29 @@ function findDirectDownload(html) {
     }
 }
 
+function normalizeAppName(value) {
+    return String(value || "")
+        .normalize("NFKD")
+        .replace(/[\\u0300-\\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim()
+        .replace(/\\s+/g, " ");
+}
+
+function isRelevantApp(query, appName, packageName = "") {
+    const wanted = normalizeAppName(query).split(" ").filter(Boolean);
+    const name = normalizeAppName(appName);
+    const pkg = normalizeAppName(packageName);
+    if (!wanted.length || !name) return false;
+
+    // Require every query word in the app name or package identifier.
+    return wanted.every(term =>
+        (` ${name} `).includes(` ${term} `) ||
+        (` ${pkg} `).includes(` ${term} `)
+    );
+}
+
 function validArchive(buffer) {
     return (
         buffer.length > 10000 &&
@@ -364,18 +387,22 @@ module.exports = {
 
             if (appUrl) {
                 const appPage = await fetchPage(appUrl);
-                versions = findVersions(appPage.text, appUrl);
-
                 const title = appPage.text.match(
-                    /<title[^>]*>([\s\S]*?)<\/title>/i
+                    /<title[^>]*>([\\s\\S]*?)<\\/title>/i
                 );
-                if (title) {
-                    name = clean(title[1]).replace(/\s*[-|].*$/, "").trim() || input;
+                const candidateName = title
+                    ? clean(title[1]).replace(/\\s*[-|].*$/, "").trim()
+                    : "";
+
+                // Validate the page title before accepting APKCombo's first link.
+                if (candidateName && isRelevantApp(input, candidateName)) {
+                    name = candidateName;
+                    versions = findVersions(appPage.text, appUrl);
                 }
             }
 
-            // APKCombo frequently blocks automated requests with HTTP 403.
-            // Fall back to Aptoide's public app-search API in that case.
+            // APKCombo can block automated requests; use Aptoide only when
+            // its app name/package actually matches the requested app.
             if (!versions.length) {
                 try {
                     const apiUrl = `https://ws75.aptoide.com/api/7/apps/search?query=${encodeURIComponent(input)}&limit=10`;
@@ -393,33 +420,34 @@ module.exports = {
 
                     const json = await response.json();
                     const apps = json?.datalist?.list || [];
+                    const matchingApps = apps
+                        .filter(app => isRelevantApp(input, app?.name, app?.package))
+                        .filter(app => app?.file?.path && app?.file?.vername)
+                        .sort((a, b) => {
+                            const queryName = normalizeAppName(input);
+                            return Number(normalizeAppName(b.name) === queryName) -
+                                Number(normalizeAppName(a.name) === queryName);
+                        });
 
-                    versions = apps.slice(0, 10).flatMap(app => {
-                        const file = app?.file;
-                        if (!file?.path || !file?.vername) return [];
-
-                        try {
-                            const downloadUrl = new URL(file.path);
-                            if (downloadUrl.protocol !== "https:") return [];
-
-                            return [{
-                                version: String(file.vername),
-                                directUrl: downloadUrl.href,
-                                package: app.package || ""
-                            }];
-                        } catch {
-                            return [];
+                    // Keep versions tied to one app; never mix unrelated results.
+                    const selectedApp = matchingApps[0];
+                    if (selectedApp) {
+                        const downloadUrl = new URL(selectedApp.file.path);
+                        if (downloadUrl.protocol !== "https:") {
+                            throw new Error("Aptoide returned an insecure download URL");
                         }
-                    });
 
-                    const firstApp = apps.find(app => app?.file?.path && app?.file?.vername);
-                    if (firstApp) {
-                        name = clean(firstApp.name || input);
+                        name = clean(selectedApp.name || input);
                         provider = "Aptoide";
+                        versions = [{
+                            version: String(selectedApp.file.vername),
+                            directUrl: downloadUrl.href,
+                            package: selectedApp.package || ""
+                        }];
                     }
                 } catch (fallbackError) {
                     throw new Error(
-                        `APKCombo search failed: ${searchError?.message || "No matching app page"}; ` +
+                        `APKCombo search failed: ${searchError?.message || "No verified matching app page"}; ` +
                         `Aptoide fallback failed: ${fallbackError.message}`
                     );
                 }
@@ -427,9 +455,7 @@ module.exports = {
 
             if (!versions.length) {
                 throw new Error(
-                    searchError
-                        ? `APKCombo blocked/unavailable (${searchError.message}); no downloadable Aptoide result found`
-                        : "No downloadable app versions found"
+                    `No reliable app-name match found for "${input}". Unrelated apps were filtered out.`
                 );
             }
 
