@@ -645,7 +645,7 @@ module.exports = {
   "tools.apk_size": "𝑻𝒂𝒎𝒂𝒏𝒐",
   "tools.apk_title": "📦 {name}",
   "tools.apk_too_long": "❌ 𝑬𝒍 𝒏𝒐𝒎𝒃𝒓𝒆 𝒅𝒆 𝒍𝒂 𝒂𝒑𝒑 𝒆𝒔 𝒅𝒆𝒎𝒂𝒔𝒊𝒂𝒅𝒐 𝒍𝒂𝒓𝒈𝒐.",
-  "tools.apk_usage": "𝑼𝒔𝒐: .apk <nombre de la app>\\n.apk <numero>",
+  "tools.apk_usage": "𝑼𝒔𝒐: .apk <nombre de la app>\n.apk <numero>",
   "tools.apk_version": "𝑽𝒆𝒓𝒔𝒊𝒐𝒏",
   "tools.apk_versions_failed": "❌ 𝑵𝒐 𝒑𝒖𝒅𝒆 𝒆𝒏𝒄𝒐𝒏𝒕𝒓𝒂𝒓 𝒗𝒆𝒓𝒔𝒊𝒐𝒏𝒆𝒔 𝒑𝒂𝒓𝒂 𝒆𝒔𝒕𝒂 𝒂𝒑𝒑.",
   "tools.autogoodnight_disabled": "*𝑩𝒖𝒆𝒏𝒂𝒔 𝒏𝒐𝒄𝒉𝒆𝒔 𝒂𝒖𝒕𝒐𝒎𝒂𝒕𝒊𝒄𝒐 𝒅𝒆𝒔𝒂𝒄𝒕𝒊𝒗𝒂𝒅𝒐.*",
