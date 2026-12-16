@@ -265,7 +265,7 @@ module.exports = {
                     );
                 }
 
-                const extension = /\\.apk(?:$|[?#])/i.test(directUrl) ? "apk" : "xapk";
+                const extension = /\.apk(?:$|[?#])/i.test(directUrl) ? "apk" : "xapk";
                 const mimeType = extension === "apk"
                     ? "application/vnd.android.package-archive"
                     : "application/x-xapk";
@@ -367,10 +367,10 @@ module.exports = {
                 versions = findVersions(appPage.text, appUrl);
 
                 const title = appPage.text.match(
-                    /<title[^>]*>([\\s\\S]*?)<\\/title>/i
+                    /<title[^>]*>([\s\S]*?)<\/title>/i
                 );
                 if (title) {
-                    name = clean(title[1]).replace(/\\s*[-|].*$/, "").trim() || input;
+                    name = clean(title[1]).replace(/\s*[-|].*$/, "").trim() || input;
                 }
             }
 
