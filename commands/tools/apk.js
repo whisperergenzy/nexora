@@ -44,15 +44,46 @@ async function fetchPage(url) {
 }
 
 function findApp(searchHtml, searchUrl) {
-    const match = searchHtml.match(
-        /href=["'](\/[^"'<>]+\/com\.[a-zA-Z0-9._-]+\/?)["']/i
+    const html = String(searchHtml || "")
+        .replace(/\\\\\//g, "/")
+        .replace(/&amp;/g, "&");
+
+    const links = html.matchAll(
+        /(?:href|data-href|data-url)=["']([^"'<>]+)["']/gi
     );
 
-    if (!match) {
-        return null;
+    for (const match of links) {
+        const raw = match[1].trim();
+
+        try {
+            const url = new URL(raw, searchUrl);
+            const path = decodeURIComponent(url.pathname);
+
+            if (
+                !/apkcombo\.com$/i.test(url.hostname) ||
+                !/(?:^|\/)com\.[a-zA-Z0-9._-]+(?:\/|$)/i.test(path) ||
+                /\/download\//i.test(path)
+            ) {
+                continue;
+            }
+
+            return url.href;
+        } catch {}
     }
 
-    return new URL(match[1], searchUrl).href;
+    // Some search layouts expose the package page as a canonical URL.
+    const canonical = html.match(
+        /<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i
+    );
+
+    if (canonical) {
+        try {
+            const url = new URL(canonical[1], searchUrl);
+            if (/apkcombo\.com$/i.test(url.hostname)) return url.href;
+        } catch {}
+    }
+
+    return null;
 }
 
 function findVersions(html, appUrl) {
@@ -301,18 +332,30 @@ module.exports = {
         });
 
         try {
-            const searchUrl =
-                `https://apkcombo.com/search/${encodeURIComponent(input)}/`;
+            const searchUrls = [
+                `https://apkcombo.com/search/${encodeURIComponent(input)}/`,
+                `https://apkcombo.com/search/?q=${encodeURIComponent(input)}`
+            ];
 
-            const search = await fetchPage(searchUrl);
+            let appUrl = null;
+            let searchError = null;
 
-            const appUrl = findApp(
-                search.text,
-                searchUrl
-            );
+            for (const searchUrl of searchUrls) {
+                try {
+                    const search = await fetchPage(searchUrl);
+                    appUrl = findApp(search.text, search.url || searchUrl);
+                    if (appUrl) break;
+                } catch (error) {
+                    searchError = error;
+                }
+            }
 
             if (!appUrl) {
-                throw new Error("App link not found");
+                throw new Error(
+                    searchError
+                        ? `APKCombo search failed: ${searchError.message}`
+                        : "APKCombo returned no matching app page"
+                );
             }
 
             const appPage = await fetchPage(appUrl);
@@ -371,11 +414,12 @@ module.exports = {
                 text: lines.join("\n")
             });
 
-        } catch {
+        } catch (error) {
+            console.error("[APK] Search failed:", error);
             await sock.sendMessage(jid, {
-                text: tr(jid, "tools.apk_not_found", {
-                    query: input
-                })
+                text:
+                    tr(jid, "tools.apk_not_found", { query: input }) +
+                    `\\n\\nDetails: ${String(error.message || "Unknown search error").slice(0, 180)}`
             });
         }
     }
