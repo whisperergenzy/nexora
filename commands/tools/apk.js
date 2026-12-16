@@ -137,11 +137,11 @@ function findDirectDownload(html) {
 function normalizeAppName(value) {
     return String(value || "")
         .normalize("NFKD")
-        .replace(/[\\u0300-\\u036f]/g, "")
+        .replace(/[\u0300-\u036f]/g, "")
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, " ")
         .trim()
-        .replace(/\\s+/g, " ");
+        .replace(/\s+/g, " ");
 }
 
 function isRelevantApp(query, appName, packageName = "") {
@@ -388,10 +388,10 @@ module.exports = {
             if (appUrl) {
                 const appPage = await fetchPage(appUrl);
                 const title = appPage.text.match(
-                    /<title[^>]*>([\\s\\S]*?)<\\/title>/i
+                    /<title[^>]*>([\s\S]*?)<\/title>/i
                 );
                 const candidateName = title
-                    ? clean(title[1]).replace(/\\s*[-|].*$/, "").trim()
+                    ? clean(title[1]).replace(/\s*[-|].*$/, "").trim()
                     : "";
 
                 // Validate the page title before accepting APKCombo's first link.
