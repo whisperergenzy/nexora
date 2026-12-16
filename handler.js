@@ -29,50 +29,32 @@ async function isAdmin(sock, msg) {
     const normalize = value => identity.normalize(
         String(value || "").replace(/:\\d+@/, "@")
     );
-    const mapping = sock.signalRepository?.lidMapping;
 
-    const resolveIds = values => {
-        const ids = [];
-        for (const value of values.filter(Boolean)) {
-            ids.push(normalize(value));
-
-            // Match LID identities to their phone-number JID counterpart.
-            if (typeof mapping?.getPhoneNumber === "function") {
-                try {
-                    const phone = mapping.getPhoneNumber(value);
-                    if (phone) ids.push(normalize(phone));
-                } catch {}
-            }
-        }
-        return [...new Set(ids.filter(Boolean))];
-    };
-
-    // Message keys and group metadata can use different identifiers
-    // for the same WhatsApp account (LID vs phone-number JID).
-    const senderIds = new Set(resolveIds([
+    // Baileys may expose a sender as a LID, a phone-number JID,
+    // or an alternate JID depending on the message and device.
+    const senderIds = [
         msg.key?.participant,
         msg.key?.participantAlt,
         msg.key?.remoteJidAlt,
         identity.getSender(msg)
-    ]));
+    ].filter(Boolean).map(normalize).filter(Boolean);
 
-    if (!senderIds.size) return false;
+    if (!senderIds.length) return false;
 
     const participant = (metadata?.participants || []).find(item => {
-        const participantIds = resolveIds([
+        const participantIds = [
             item.id,
             item.jid,
             item.lid,
             item.phoneNumber
-        ]);
+        ].filter(Boolean).map(normalize).filter(Boolean);
 
-        return participantIds.some(id => senderIds.has(id));
+        return participantIds.some(id => senderIds.includes(id));
     });
 
     return participant?.admin === "admin" ||
         participant?.admin === "superadmin";
 }
-
 function isSessionInitiator(current, senderId) {
     return Boolean(current?.initiator && current.initiator === senderId);
 }
@@ -706,7 +688,7 @@ ${t(jid, "owner.afk_return_footer")}`
     // World Chain is a group game: any group member may join or play.
     // Other non-menu commands remain restricted to the bot owner and sudo users.
     const isWorldCommand = cmd === "world" || cmd === "worldchain";
-    if (cmd !== "menu" && !isWorldCommand && permission !== "admin" && !isOwner && !isSudo) {
+    if (cmd !== "menu" && !isWorldCommand && !isOwner && !isSudo) {
         return;
     }
     if (permission === "creator" &&!identity.isCreator(msg)) {
