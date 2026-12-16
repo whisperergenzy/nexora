@@ -16,13 +16,48 @@ const session = require("./lib/session");
 async function isAdmin(sock, msg) {
     const jid = msg.key?.remoteJid || "";
     if (!jid.endsWith("@g.us")) return false;
+
     let metadata;
-    try { metadata = await sock.groupMetadata(jid); }
-    catch (error) { console.error("[PERMISSIONS] Could not fetch group metadata:", error.message); return false; }
-    const sender = msg.key?.participant || "";
-    const normalize = value => String(value || "").replace(/:\d+@/, "@");
-    const participant = (metadata?.participants || []).find(p => normalize(p.id || p.jid) === normalize(sender));
-    return participant?.admin === "admin" || participant?.admin === "superadmin";
+    try {
+        metadata = await sock.groupMetadata(jid);
+    } catch (error) {
+        console.error("[PERMISSIONS] Could not fetch group metadata:", error.message);
+        return false;
+    }
+
+    const identity = require("./lib/identity");
+    const normalize = value => identity.normalize(
+        String(value || "").replace(/:\\d+@/, "@")
+    );
+
+    // Baileys may expose a sender as a LID, a phone-number JID,
+    // or an alternate JID depending on the message and device.
+    const senderIds = [
+        msg.key?.participant,
+        msg.key?.participantAlt,
+        msg.key?.remoteJidAlt,
+        identity.getSender(msg)
+    ].filter(Boolean).map(normalize).filter(Boolean);
+
+    if (!senderIds.length) return false;
+
+    const participant = (metadata?.participants || []).find(item => {
+        const participantIds = [
+            item.id,
+            item.jid,
+            item.lid,
+            item.phoneNumber
+        ].filter(Boolean).map(normalize).filter(Boolean);
+
+        return participantIds.some(id => senderIds.includes(id));
+    });
+
+    return participant?.admin === "admin" ||
+        participant?.admin === "superadmin";
+}
+
+function isSessionInitiator(current, senderId) {
+    return Boolean(current?.initiator && current.initiator === senderId);
 }
 
 function loadCommands(dir = path.join(__dirname, "commands")) {
@@ -194,7 +229,8 @@ if (
 
     if (
         !allowedReplies.includes(answer) &&
-        activeSession?.type !== "schedule"
+        activeSession?.type !== "schedule" &&
+        activeSession?.type !== "world_chain"
     ) {
         return;
     }
@@ -264,9 +300,16 @@ ${t(jid, "owner.afk_return_footer")}`
             session.get(jid) ||
             session.get(msg.key?.remoteJidAlt);
 
-        // Interactive confirmations are bound to their initiating sender.
-        // Group sessions must not be confirmable by other participants.
-        if (current?.initiator && current.initiator !== senderId) return;
+        // World Chain accepts answers from whichever player owns the current turn.
+        // Other interactive sessions remain bound to their initiating sender.
+        if (current?.type === "world_chain") {
+            const world = require("./lib/world-chain");
+            if (world.isCurrentPlayer(msg, current.game)) {
+                return world.handleMessage(sock, msg, body, current);
+            }
+        } else if (current && !isSessionInitiator(current, senderId)) {
+            return;
+        }
 
         // ==========================================
         // DATABASE RESET CONFIRMATION
@@ -532,6 +575,17 @@ ${t(jid, "owner.afk_return_footer")}`
         }
 
         if (current?.type === "clear") {
+            if (Date.now() > current.expires) {
+                if (session.get(jid) === current) session.delete(jid);
+                const alternateJid = msg.key?.remoteJidAlt;
+                if (alternateJid && session.get(alternateJid) === current) {
+                    session.delete(alternateJid);
+                }
+                return sock.sendMessage(jid, {
+                    text: t(jid, "owner.clear_cancelled")
+                });
+            }
+
             switch (body) {
                 case "0":
                     session.delete(jid);
@@ -630,9 +684,14 @@ ${t(jid, "owner.afk_return_footer")}`
     })
 );*/
 
-if (cmd !== "menu" && !isOwner && !isSudo) {
-    return;
-}
+// Group-admin commands must reach the group-admin permission check below.
+    // All other non-menu commands remain restricted to the bot owner and sudo users.
+    // World Chain is a group game: any group member may join or play.
+    // Other non-menu commands remain restricted to the bot owner and sudo users.
+    const isWorldCommand = cmd === "world" || cmd === "worldchain";
+    if (cmd !== "menu" && !isWorldCommand && !isOwner && !isSudo) {
+        return;
+    }
     if (permission === "creator" &&!identity.isCreator(msg)) {
         return sock.sendMessage(sender, { text: t("creator_only") });
     }
@@ -643,6 +702,8 @@ if (cmd !== "menu" && !isOwner && !isSudo) {
         return sock.sendMessage(sender, { text: t("sudo_only") });
     }
     if (permission === "admin") {
+        // Owner and sudo users reach this check through the global access gate.
+        // Admin-level commands additionally require WhatsApp group-admin status.
         if (!jid.endsWith("@g.us")) {
             return sock.sendMessage(jid, { text: t("group_only") });
         }
@@ -685,6 +746,7 @@ module.exports = {
     loadCommands,
     loadPluginCommands,
     isAdmin,
+    isSessionInitiator,
     handleMessage,
     commands,
 };

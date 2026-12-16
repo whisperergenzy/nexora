@@ -8,6 +8,11 @@ const handler = require("../handler");
 const eventHandler = require("../eventHandler");
 const settings = require("../lib/settings");
 const scheduler = require("../lib/scheduler");
+const session = require("../lib/session");
+const scheduleCommand = require("../commands/owner/schedule");
+const clearCommand = require("../commands/owner/clear");
+const facebookCommand = require("../commands/media/facebook");
+const tiktokCommand = require("../commands/media/tiktok");
 
 test("command loader loads a valid command and skips malformed modules", (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "nexora-commands-"));
@@ -35,6 +40,25 @@ test("admin permission check recognizes admin and rejects non-admin", async () =
   const sock = { groupMetadata: async () => ({ participants: [{ id: "123:4@s.whatsapp.net", admin: "admin" }, { id: "456@s.whatsapp.net" }] }) };
   assert.equal(await handler.isAdmin(sock, { key: { remoteJid: "group@g.us", participant: "123@s.whatsapp.net" } }), true);
   assert.equal(await handler.isAdmin(sock, { key: { remoteJid: "group@g.us", participant: "456@s.whatsapp.net" } }), false);
+});
+
+test("admin permission check recognizes phone-number alternate for LID sender", async () => {
+  const sock = {
+    groupMetadata: async () => ({
+      participants: [
+        { id: "15551234567@s.whatsapp.net", admin: "admin" }
+      ]
+    })
+  };
+  const msg = {
+    key: {
+      remoteJid: "group@g.us",
+      participant: "opaque-user@lid",
+      remoteJidAlt: "15551234567@s.whatsapp.net"
+    }
+  };
+
+  assert.equal(await handler.isAdmin(sock, msg), true);
 });
 
 test("event dispatch continues after a failing event handler", async () => {
@@ -67,10 +91,124 @@ test("settings merge safely handles invalid root types", () => {
   }
 });
 
-
 test("scheduler stop clears its timer and connection reference", () => {
   scheduler.start(null);
   assert.equal(scheduler.isRunning(), true);
   scheduler.stop();
   assert.equal(scheduler.isRunning(), false);
+});
+
+test("stale session timeout cannot delete a newer session", () => {
+  const chat = "15550001111@s.whatsapp.net";
+  const oldSession = { type: "kickall" };
+  const newSession = { type: "kickall" };
+
+  session.set(chat, oldSession);
+  session.set(chat, newSession);
+
+  assert.equal(session.deleteIfCurrent(chat, oldSession), false);
+  assert.equal(session.get(chat), newSession);
+  assert.equal(session.deleteIfCurrent(chat, newSession), true);
+  assert.equal(session.has(chat), false);
+});
+
+
+test("interactive session authorization fails closed without a matching initiator", () => {
+  assert.equal(handler.isSessionInitiator(null, "15550001111"), false);
+  assert.equal(handler.isSessionInitiator({ type: "media_quality" }, "15550001111"), false);
+  assert.equal(handler.isSessionInitiator({ type: "media_quality", initiator: "15550002222" }, "15550001111"), false);
+  assert.equal(handler.isSessionInitiator({ type: "media_quality", initiator: "15550001111" }, "15550001111"), true);
+});
+
+test("Facebook and TikTok quality sessions record their initiating sender", async (t) => {
+  const chat = "15550001111@s.whatsapp.net";
+  const sender = "15550001111";
+  const sock = { sendMessage: async () => ({}) };
+  const msg = { key: { remoteJid: chat } };
+  t.after(() => session.delete(chat));
+
+  await facebookCommand.execute(sock, msg, ["https://www.facebook.com/watch/?v=123"]);
+  assert.equal(session.get(chat)?.type, "media_quality");
+  assert.equal(session.get(chat)?.command, "facebook");
+  assert.equal(session.get(chat)?.initiator, sender);
+
+  // Phase 4 prevents one active interaction from overwriting another.
+  // End the Facebook test session before starting the TikTok test session.
+  session.delete(chat);
+
+  await tiktokCommand.execute(sock, msg, ["https://www.tiktok.com/@user/video/123"]);
+  assert.equal(session.get(chat)?.type, "media_quality");
+  assert.equal(session.get(chat)?.command, "tiktok");
+  assert.equal(session.get(chat)?.initiator, sender);
+});
+
+
+test("clear confirmation session records its initiator and expiry", async (t) => {
+  const chat = "15550003333@s.whatsapp.net";
+  t.after(() => session.delete(chat));
+
+  await clearCommand.execute(
+    { sendMessage: async () => ({}) },
+    { key: { remoteJid: chat } }
+  );
+
+  const current = session.get(chat);
+  const checkedAt = Date.now();
+  assert.equal(current?.type, "clear");
+  assert.equal(current?.initiator, "15550003333");
+  assert.ok(current.expires >= checkedAt);
+  assert.ok(current.expires <= checkedAt + 5 * 60 * 1000);
+});
+
+test("interactive schedule session records the initiating owner", async (t) => {
+  const chat = "15550001111@s.whatsapp.net";
+  const previousSock = global.sock;
+  global.sock = { user: { id: "15550001111@s.whatsapp.net" } };
+  t.after(() => {
+    session.delete(chat);
+    if (previousSock === undefined) delete global.sock;
+    else global.sock = previousSock;
+  });
+
+  await scheduleCommand.execute(
+    { sendMessage: async () => ({}) },
+    { key: { remoteJid: chat, fromMe: true } },
+    []
+  );
+
+  assert.equal(session.get(chat)?.type, "schedule");
+  assert.equal(session.get(chat)?.initiator, "15550001111");
+});
+
+
+test("new interactive sessions cannot overwrite an unexpired session", () => {
+  const chat = "15550004444@s.whatsapp.net";
+  const existing = { type: "schedule", expires: Date.now() + 60_000 };
+  const replacement = { type: "clear", expires: Date.now() + 60_000 };
+
+  assert.equal(session.start(chat, existing), true);
+  assert.equal(session.start(chat, replacement), false);
+  assert.equal(session.get(chat), existing);
+  assert.equal(session.deleteIfCurrent(chat, existing), true);
+});
+
+test("expired interactive sessions are replaced when a new session starts", () => {
+  const chat = "15550005555@s.whatsapp.net";
+  const expired = { type: "media_quality", expires: Date.now() - 1 };
+  const replacement = { type: "clear", expires: Date.now() + 60_000 };
+
+  session.set(chat, expired);
+  assert.equal(session.start(chat, replacement), true);
+  assert.equal(session.get(chat), replacement);
+  session.delete(chat);
+});
+
+test("sessions without an expiry cannot be silently overwritten", () => {
+  const chat = "15550006666@s.whatsapp.net";
+  const existing = { type: "legacy" };
+  session.set(chat, existing);
+
+  assert.equal(session.start(chat, { type: "replacement", expires: Date.now() + 60_000 }), false);
+  assert.equal(session.get(chat), existing);
+  session.delete(chat);
 });

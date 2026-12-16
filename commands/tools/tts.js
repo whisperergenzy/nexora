@@ -104,12 +104,12 @@ module.exports = {
 
         const mp3File = path.join(
             os.tmpdir(),
-            `whisperbot-tts-${id}.mp3`
+            `nexora-tts-${id}.mp3`
         );
 
         const opusFile = path.join(
             os.tmpdir(),
-            `whisperbot-tts-${id}.ogg`
+            `nexora-tts-${id}.ogg`
         );
 
         try {

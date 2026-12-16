@@ -38,7 +38,7 @@ module.exports = {
         }
 
         const tempDir = fs.mkdtempSync(
-            path.join(os.tmpdir(), "whisperbot-stk-")
+            path.join(os.tmpdir(), "nexora-stk-")
         );
 
         const input = path.join(tempDir, "input.jpg");

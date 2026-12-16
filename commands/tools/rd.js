@@ -81,17 +81,17 @@ module.exports = {
 
         const imageFile = path.join(
             os.tmpdir(),
-            `whisperbot-ocr-${id}.jpg`
+            `nexora-ocr-${id}.jpg`
         );
 
         const mp3File = path.join(
             os.tmpdir(),
-            `whisperbot-rd-${id}.mp3`
+            `nexora-rd-${id}.mp3`
         );
 
         const opusFile = path.join(
             os.tmpdir(),
-            `whisperbot-rd-${id}.ogg`
+            `nexora-rd-${id}.ogg`
         );
 
         try {

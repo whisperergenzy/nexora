@@ -39,6 +39,8 @@ module.exports = {
   "github": "Show the GitHub repository",
   "goodbye": "Enable or disable goodbye messages",
   "group": "Open or close the group",
+  "groupreport": "Show group activity, moderation and configuration health",
+  "modlog": "Show recent group moderation and membership events",
   "gstatus": "Post a replied message as a WhatsApp group status",
   "hacker": "Generate a hacker-style image from text",
   "hidetag": "Mention all group members without showing their numbers",

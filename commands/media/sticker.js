@@ -243,8 +243,15 @@ module.exports = {
             // PROCESS EACH STICKER
             // ==========================================
 
-            for (const file of files) {
-                const inputFile = path.join(
+            // Convert a small number of independent stickers concurrently.
+            // Two workers improve pack throughput without saturating low-memory hosts.
+            let nextFileIndex = 0;
+            const conversionWorkers = Array.from(
+                { length: Math.min(2, files.length) },
+                async () => {
+                    while (nextFileIndex < files.length) {
+                        const file = files[nextFileIndex++];
+                        const inputFile = path.join(
                     packDir,
                     file
                 );
@@ -369,65 +376,77 @@ module.exports = {
                         `🎨 Converting ${file} → ${path.basename(outputFile)}`
                     );
 
-                    await new Promise((resolve, reject) => {
-                        console.log(
-                            `🎨 LOTTIE: starting converter for ${file}`
-                        );
-
-                        const lottie = spawn(
-                            converter,
-                            [
-                                "--output",
-                                outputFile,
-                                inputFile
-                            ],
-                            {
-                                cwd: rootDir
-                            }
-                        );
-
-                        lottie.stdout.on("data", data => {
+                    try {
+                        await new Promise((resolve, reject) => {
                             console.log(
-                                "LOTTIE:",
-                                data.toString().trimEnd()
-                            );
-                        });
-
-                        lottie.stderr.on("data", data => {
-                            console.error(
-                                "LOTTIE STDERR:",
-                                data.toString().trimEnd()
-                            );
-                        });
-
-                        lottie.on("error", error => {
-                            console.error(
-                                `LOTTIE SPAWN ERROR ${file}:`,
-                                error
+                                `🎨 LOTTIE: starting converter for ${file}`
                             );
 
-                            reject(error);
-                        });
+                            const lottie = spawn(
+                                converter,
+                                [
+                                    "--output",
+                                    outputFile,
+                                    inputFile
+                                ],
+                                {
+                                    cwd: rootDir
+                                }
+                            );
 
-                        lottie.on("close", code => {
-                            if (code !== 0) {
-                                reject(
-                                    new Error(
-                                        `Lottie converter exited with code ${code} for ${file}`
-                                    )
+                            lottie.stdout.on("data", data => {
+                                console.log(
+                                    "LOTTIE:",
+                                    data.toString().trimEnd()
                                 );
-                                return;
-                            }
+                            });
 
-                            console.log(
-                                `🎨 Lottie converted successfully: ${file}`
-                            );
+                            lottie.stderr.on("data", data => {
+                                console.error(
+                                    "LOTTIE STDERR:",
+                                    data.toString().trimEnd()
+                                );
+                            });
 
-                            resolve();
+                            lottie.on("error", error => {
+                                console.error(
+                                    `LOTTIE SPAWN ERROR ${file}:`,
+                                    error
+                                );
+                                reject(error);
+                            });
+
+                            lottie.on("close", code => {
+                                if (code !== 0) {
+                                    reject(
+                                        new Error(
+                                            `Lottie converter exited with code ${code} for ${file}`
+                                        )
+                                    );
+                                    return;
+                                }
+
+                                resolve();
+                            });
                         });
-                    });
+
+                        if (!fs.existsSync(outputFile) || fs.statSync(outputFile).size === 0) {
+                            throw new Error(`Lottie conversion produced no WebP output for ${file}`);
+                        }
+
+                        console.log(
+                            `🎨 Lottie converted successfully: ${file}`
+                        );
+                    } catch (conversionError) {
+                        console.error(`TELEGRAM STICKER CONVERSION SKIPPED: ${file}:`, conversionError.message);
+                        continue;
+                    }
                 }
-            }
+                    }
+                }
+            );
+
+            await Promise.all(conversionWorkers);
 
             // ==========================================
             // FIND CONVERTED WEBP FILES

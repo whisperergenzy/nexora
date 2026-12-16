@@ -39,6 +39,8 @@ module.exports = {
   "github": "Mostrar el repositorio de GitHub",
   "goodbye": "Activar o desactivar los mensajes de despedida",
   "group": "Abrir o cerrar el grupo",
+  "groupreport": "Mostrar actividad, moderación y estado de configuración del grupo",
+  "modlog": "Mostrar los eventos recientes de moderación y membresía del grupo",
   "gstatus": "Publicar un mensaje respondido como estado de grupo de WhatsApp",
   "hacker": "Generar una imagen estilo hacker a partir de texto",
   "hidetag": "Mencionar a todos los miembros del grupo sin mostrar sus números",
@@ -139,4 +141,5 @@ module.exports = {
   "telegram": "Conectar y gestionar una cuenta de Telegram para descargar stickers",
   "trans": "Traducir texto a otro idioma",
   "vcard": "Crear una tarjeta de contacto vCard",
+  "world": "🌍 𝗝𝘂𝗴𝗮𝗿 𝗮 𝘂𝗻 𝗷𝘂𝗲𝗴𝗼 𝗴𝗲𝗼𝗴𝗿𝗮́𝗳𝗶𝗰𝗼 𝗺𝘂𝗹𝘁𝗶𝗷𝘂𝗴𝗮𝗱𝗼𝗿 𝗱𝗲 𝗰𝗮𝗱𝗲𝗻𝗮.",
 };

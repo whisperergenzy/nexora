@@ -233,7 +233,7 @@ module.exports = {
 
                 tempFile = path.join(
                     os.tmpdir(),
-                    `whisperbot-${crypto.randomBytes(8).toString("hex")}.xapk`
+                    `nexora-${crypto.randomBytes(8).toString("hex")}.xapk`
                 );
 
                 fs.writeFileSync(tempFile, buffer);

@@ -3,8 +3,8 @@ const fs = require("fs");
 const path = require("path");
 const https = require("https");
 const http = require("http");
-const { fbdown } = require("btch-downloader");
 const session = require("../../lib/session");
+const identity = require("../../lib/identity");
 
 function extractFacebookUrl(msg, args = []) {
     const text = (args[0] || "").trim();
@@ -72,12 +72,18 @@ module.exports = {
             return sock.sendMessage(jid, { text: t(jid, "facebook_missing") });
         }
         if (!quality) {
-            session.set(jid, {
+            const started = session.start(jid, {
                 type: "media_quality",
                 command: "facebook",
+                initiator: identity.getSender(msg),
                 url,
                 expires: Date.now() + 60000
             });
+            if (!started) {
+                return sock.sendMessage(jid, {
+                    text: "Finish or cancel the current interactive session before starting another."
+                });
+            }
             return sock.sendMessage(jid, { text: t(jid, "facebook_quality") });
         }
         if (sess?.command === "facebook") session.delete(jid);
@@ -87,6 +93,7 @@ module.exports = {
         try {
             await sock.sendMessage(jid, { text: t(jid, "facebook_downloading") });
             console.log("🔎 Facebook URL:", url, "Quality:", quality);
+            const { fbdown } = require("btch-downloader");
             const result = await fbdown(url);
             if (!result || result.status === false) throw new Error("Facebook downloader failed.");
             const videoUrl = quality === "hd"? result.HD : result.Normal_video;

@@ -133,6 +133,8 @@ async function startBot() {
         global.sock = sock;
         global.sockReady = false;
 
+const outgoingMessageGuard = require("./lib/outgoing-message-guard");
+
 const originalSendMessage = sock.sendMessage.bind(sock);
 
 sock.sendMessage = async (jid, content, options) => {
@@ -160,7 +162,9 @@ sock.sendMessage = async (jid, content, options) => {
         console.log("PRESENCE ERROR:", err);
     }
 
-    return originalSendMessage(jid, content, options);
+    const sentMessage = await originalSendMessage(jid, content, options);
+    outgoingMessageGuard.remember(sentMessage?.key);
+    return sentMessage;
 }; // <- THIS } WAS MISSING
 
 sock.ev.on("creds.update", saveCreds);
@@ -169,24 +173,17 @@ sock.ev.on("creds.update", saveCreds);
 const identity = require("./lib/identity"); // removed duplicate settings
 
 sock.ev.on("messages.upsert", async ({ messages, type }) => {
-    if (type!== "notify") return;
-    const msg = messages[0];
-    if (!msg ||!msg.key) return;
+    if (type !== "notify") return;
+    if (!settings.get("global").status_saver) return;
 
-    // WhatsApp statuses come from status@broadcast
-    if (msg.key.remoteJid === "status@broadcast") {
-        const isOn = settings.get("global").status_saver;
-        if (!isOn) return;
-
-        const owner = identity.getBotOwner() + "@s.whatsapp.net"; // add @s.whatsapp.net
-        const who = msg.key.participant; // who posted the status
-
+    const owner = identity.getBotOwner() + "@s.whatsapp.net";
+    for (const msg of messages || []) {
+        if (!msg?.key || msg.key.remoteJid !== "status@broadcast") continue;
         try {
-            // Forward the status to you
             await sock.sendMessage(owner, { forward: msg });
-            console.log(`[STATUS] Forwarded status from ${who}`);
-        } catch (e) {
-            console.log("Status forward error:", e);
+            console.log(`[STATUS] Forwarded status from ${msg.key.participant || "unknown"}`);
+        } catch (error) {
+            console.error("[STATUS] Forward failed:", error.message || error);
         }
     }
 });
@@ -343,8 +340,21 @@ Made with ❤️ by
         });
         sock.ev.on("messages.upsert", async ({ messages }) => {
 
-    const msg = messages[0];
-    if (!msg.message) return; // add this first
+    // Cache every message in the upsert batch before command handling.
+    // Baileys may deliver multiple messages in one messages.upsert event.
+    const messageCache = require("./lib/messageCache");
+    for (const incoming of messages || []) {
+        if (incoming?.message && !incoming.key?.fromMe) {
+            messageCache.save(incoming);
+        }
+    }
+
+    for (const msg of messages || []) {
+        if (!msg?.message || !msg.key) continue;
+        // Ignore echoes of messages sent by this socket. They must never be
+        // reprocessed as interactive-session answers (for example World Chain).
+        if (outgoingMessageGuard.isBotSent(msg.key)) continue;
+        try {
     // Allow bot-owner commands to reach handler.js.
         // handler.js ignores outgoing messages that are not commands.
         const commandText =
@@ -376,11 +386,7 @@ Made with ❤️ by
     }
     // ===== GLOBAL AUTO READ END =====
 
-    const messageCache = require("./lib/messageCache");
-    // Save every incoming message
-    if (msg.message &&!msg.key.fromMe) {
-        messageCache.save(msg);
-    }
+    // The full upsert batch was cached above for commands such as .vv.
         //sock.ev.on("messages.upsert", async ({ messages }) => {
 
     //const msg = messages[0];
@@ -406,10 +412,10 @@ try {
 const senderId = identity.getSender(msg);
 
 if (senderId === botId && !msg.key?.fromMe) {
-    return;
+    continue;
 }
   
-    if (!msg.message) return;
+
             
 
 
@@ -482,6 +488,10 @@ ${t(msg.key.remoteJid, "owner.afk_user_footer")}`
 }      
 try { await runEvents("messages.upsert", sock, msg); } catch (error) { console.error("[MESSAGE EVENTS] Dispatch error:", error.stack || error.message); }
 try { await handleMessage(sock, msg); } catch (error) { console.error("[MESSAGE HANDLER] Dispatch error:", error.stack || error.message); }
+        } catch (error) {
+            console.error("[MESSAGE PROCESSING] Failed for one message:", error.stack || error.message);
+        }
+    }
 
 }); 
     

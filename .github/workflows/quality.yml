@@ -11,13 +11,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
       - name: Generate dependency lockfile
         run: npm install --package-lock-only --ignore-scripts
       - name: Install from lockfile
         run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run validate
+      - name: Verify language builder
+        run: node --test test/language-builder.test.js
       - name: Upload generated lockfile
         if: always()
         uses: actions/upload-artifact@v4

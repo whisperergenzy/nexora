@@ -1,56 +1,31 @@
 const warns = require("../../lib/warns");
 const identity = require("../../lib/identity");
+const settings = require("../../lib/settings");
 const { t } = require("../../lib/lang");
 
 module.exports = {
-
     name: "warnings",
-
     description: "Check a user's warnings",
-
     category: "admin",
-
     permission: "admin",
-
     usage: ".warnings @user",
-
     execute: async (sock, msg) => {
-
         const jid = msg.key.remoteJid;
-
-        if (!jid.endsWith("@g.us")) {
-            return sock.sendMessage(jid, {
-                text: t(jid, "admin.only_groups")
-            });
+        if (!jid?.endsWith("@g.us")) {
+            return sock.sendMessage(jid, { text: t(jid, "admin.only_groups") });
         }
 
         const context = msg.message?.extendedTextMessage?.contextInfo;
-
-        let target = context?.mentionedJid?.[0];
-
-        if (!target && context?.participant) {
-            target = context.participant;
-        }
-
+        const target = context?.mentionedJid?.[0] || context?.participant;
         if (!target) {
-            return sock.sendMessage(jid, {
-                text: t(jid, "admin.warnings_usage")
-            });
+            return sock.sendMessage(jid, { text: t(jid, "admin.warnings_usage") });
         }
 
-        const user = identity.normalize(target);
-
-        const count = warns.get(jid, user);
-
-        await sock.sendMessage(jid, {
-            text:
-`${t(jid, "admin.warnings_title")}
-
-${t(jid, "admin.warnings_user")} @${target.split("@")[0]}
-${t(jid, "admin.warnings_count")} ${count}/5`,
+        const count = warns.get(jid, identity.normalize(target));
+        const limit = Math.max(1, Number(settings.get(jid).warn_limit) || 3);
+        return sock.sendMessage(jid, {
+            text: `${t(jid, "admin.warnings_title")}\n\n${t(jid, "admin.warnings_user")} @${target.split("@")[0]}\n${t(jid, "admin.warnings_count")} ${count}/${limit}`,
             mentions: [target]
         });
-
     }
-
 };

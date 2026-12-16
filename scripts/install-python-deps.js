@@ -1,6 +1,7 @@
 const fs = require("fs");
 const os = require("os");
 const https = require("https");
+const crypto = require("crypto");
 const { execFileSync } = require("child_process");
 
 const ROOT = process.cwd();
@@ -82,8 +83,24 @@ async function main() {
         throw new Error("Failed to create .venv/bin/python");
     }
 
+    const requirementsPath = `${ROOT}/requirements.txt`;
+    const stampPath = `${VENV}/.nexora-requirements.sha256`;
+    const requirementsHash = crypto
+        .createHash("sha256")
+        .update(fs.readFileSync(requirementsPath))
+        .digest("hex");
+    const installedHash = fs.existsSync(stampPath)
+        ? fs.readFileSync(stampPath, "utf8").trim()
+        : "";
+
+    if (installedHash === requirementsHash) {
+        console.log("Python requirements are unchanged; skipping pip install.");
+        return;
+    }
+
     console.log("Installing Python dependencies inside .venv...");
-    run(PYTHON, ["-m", "pip", "install", "-r", "requirements.txt"]);
+    run(PYTHON, ["-m", "pip", "install", "-r", requirementsPath]);
+    fs.writeFileSync(stampPath, requirementsHash + "\n", { mode: 0o600 });
 
     console.log("Python dependencies installed successfully.");
 }
