@@ -38,7 +38,7 @@ function detectLanguage(text) {
 
     const words = text
         .toLowerCase()
-        .replace(/[^\p{L}\s']/gu, " ")
+        .replace(/[^\p{L}\s\u0027]/gu, " ")
         .split(/\s+/)
         .filter(Boolean);
 
