@@ -697,6 +697,9 @@ ${t(jid, "owner.afk_return_footer")}`
     if (permission === "owner" &&!isOwner) {
         return sock.sendMessage(sender, { text: t("owner_only") });
     }
+    if (permission === "bot-owner" && !identity.isBotOwner(msg)) {
+        return sock.sendMessage(sender, { text: t("owner_only") });
+    }
     if (permission === "sudo" &&!isOwner &&!isSudo) {
         return sock.sendMessage(sender, { text: t("sudo_only") });
     }
