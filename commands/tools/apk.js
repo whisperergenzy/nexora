@@ -45,7 +45,7 @@ async function fetchPage(url) {
 
 function findApp(searchHtml, searchUrl) {
     const html = String(searchHtml || "")
-        .replace(/\\\\\//g, "/")
+        .replaceAll("\\/", "/")
         .replace(/&amp;/g, "&");
 
     const links = html.matchAll(
