@@ -232,17 +232,20 @@ module.exports = {
             let tempFile = null;
 
             try {
-                const page = await fetchPage(selected.url);
-
-                const directUrl = findDirectDownload(page.text);
+                let directUrl = selected.directUrl;
 
                 if (!directUrl) {
-                    throw new Error("Direct XAPK URL not found");
+                    const page = await fetchPage(selected.url);
+                    directUrl = findDirectDownload(page.text);
+                }
+
+                if (!directUrl) {
+                    throw new Error("Direct APK/XAPK URL not found");
                 }
 
                 const response = await fetch(directUrl, {
                     headers: {
-                        "User-Agent": "Mozilla/5.0",
+                        "User-Agent": "Mozilla/5.0 (Android) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36",
                         "Accept": "*/*"
                     },
                     redirect: "follow"
@@ -262,9 +265,14 @@ module.exports = {
                     );
                 }
 
+                const extension = /\\.apk(?:$|[?#])/i.test(directUrl) ? "apk" : "xapk";
+                const mimeType = extension === "apk"
+                    ? "application/vnd.android.package-archive"
+                    : "application/x-xapk";
+
                 tempFile = path.join(
                     os.tmpdir(),
-                    `nexora-${crypto.randomBytes(8).toString("hex")}.xapk`
+                    `nexora-${crypto.randomBytes(8).toString("hex")}.${extension}`
                 );
 
                 fs.writeFileSync(tempFile, buffer);
@@ -273,10 +281,10 @@ module.exports = {
                     document: {
                         url: tempFile
                     },
-                    mimetype: "application/x-xapk",
+                    mimetype: mimeType,
                     fileName:
                         `${selection.name.replace(/[^a-z0-9._-]/gi, "_")}_` +
-                        `${selected.version}.xapk`,
+                        `${selected.version}.${extension}`,
                     caption: tr(jid, "tools.apk_caption", {
                         name: selection.name,
                         version: selected.version,
@@ -350,41 +358,85 @@ module.exports = {
                 }
             }
 
-            if (!appUrl) {
-                throw new Error(
-                    searchError
-                        ? `APKCombo search failed: ${searchError.message}`
-                        : "APKCombo returned no matching app page"
+            let name = input;
+            let versions = [];
+            let provider = "APKCombo";
+
+            if (appUrl) {
+                const appPage = await fetchPage(appUrl);
+                versions = findVersions(appPage.text, appUrl);
+
+                const title = appPage.text.match(
+                    /<title[^>]*>([\\s\\S]*?)<\\/title>/i
                 );
+                if (title) {
+                    name = clean(title[1]).replace(/\\s*[-|].*$/, "").trim() || input;
+                }
             }
 
-            const appPage = await fetchPage(appUrl);
+            // APKCombo frequently blocks automated requests with HTTP 403.
+            // Fall back to Aptoide's public app-search API in that case.
+            if (!versions.length) {
+                try {
+                    const apiUrl = `https://ws75.aptoide.com/api/7/apps/search?query=${encodeURIComponent(input)}&limit=10`;
+                    const response = await fetch(apiUrl, {
+                        headers: {
+                            "User-Agent": "Nexora WhatsApp Bot/1.0",
+                            "Accept": "application/json"
+                        },
+                        signal: AbortSignal.timeout(15000)
+                    });
 
-            const versions = findVersions(
-                appPage.text,
-                appUrl
-            );
+                    if (!response.ok) {
+                        throw new Error(`Aptoide HTTP ${response.status}`);
+                    }
+
+                    const json = await response.json();
+                    const apps = json?.datalist?.list || [];
+
+                    versions = apps.slice(0, 10).flatMap(app => {
+                        const file = app?.file;
+                        if (!file?.path || !file?.vername) return [];
+
+                        try {
+                            const downloadUrl = new URL(file.path);
+                            if (downloadUrl.protocol !== "https:") return [];
+
+                            return [{
+                                version: String(file.vername),
+                                directUrl: downloadUrl.href,
+                                package: app.package || ""
+                            }];
+                        } catch {
+                            return [];
+                        }
+                    });
+
+                    const firstApp = apps.find(app => app?.file?.path && app?.file?.vername);
+                    if (firstApp) {
+                        name = clean(firstApp.name || input);
+                        provider = "Aptoide";
+                    }
+                } catch (fallbackError) {
+                    throw new Error(
+                        `APKCombo search failed: ${searchError?.message || "No matching app page"}; ` +
+                        `Aptoide fallback failed: ${fallbackError.message}`
+                    );
+                }
+            }
 
             if (!versions.length) {
-                throw new Error("No versions found");
-            }
-
-            let name = input;
-
-            const title = appPage.text.match(
-                /<title[^>]*>([\s\S]*?)<\/title>/i
-            );
-
-            if (title) {
-                name =
-                    clean(title[1])
-                        .replace(/\s*[-|].*$/, "")
-                        .trim() || input;
+                throw new Error(
+                    searchError
+                        ? `APKCombo blocked/unavailable (${searchError.message}); no downloadable Aptoide result found`
+                        : "No downloadable app versions found"
+                );
             }
 
             selections.set(jid, {
                 name,
-                appUrl,
+                appUrl: null,
+                provider,
                 versions,
                 createdAt: now
             });
