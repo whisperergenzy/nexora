@@ -1,5 +1,5 @@
 const { t } = require("./lib/lang");
-const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestWaWebVersion } = require("@whiskeysockets/baileys");
+const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestWaWebVersion, downloadMediaMessage, normalizeMessageContent } = require("@whiskeysockets/baileys");
 const pino = require("pino");
 const fs = require("fs");
 const { loadCommands, loadPluginCommands, handleMessage } = require("./handler");
@@ -172,19 +172,73 @@ sock.ev.on("creds.update", saveCreds);
 // ===== STATUS SAVER LISTENER START =====
 const identity = require("./lib/identity"); // removed duplicate settings
 
-sock.ev.on("messages.upsert", async ({ messages, type }) => {
-    if (type !== "notify") return;
-    if (!settings.get("global").status_saver) return;
+const STATUS_MAX_AGE_SECONDS = 10 * 60;
+const seenStatusIds = new Set();
+let statusQueue = Promise.resolve();
 
-    const owner = identity.getBotOwner() + "@s.whatsapp.net";
-    for (const msg of messages || []) {
-        if (!msg?.key || msg.key.remoteJid !== "status@broadcast") continue;
-        try {
-            await sock.sendMessage(owner, { forward: msg });
-            console.log(`[STATUS] Forwarded status from ${msg.key.participant || "unknown"}`);
-        } catch (error) {
-            console.error("[STATUS] Forward failed:", error.message || error);
+function markStatusSeen(id) {
+    seenStatusIds.add(id);
+    if (seenStatusIds.size > 500) seenStatusIds.delete(seenStatusIds.values().next().value);
+}
+
+function isOwnStatus(msg) {
+    if (msg.key.fromMe) return true;
+    const mine = [sock.user?.id, sock.user?.lid].filter(Boolean).map(identity.normalize);
+    const poster = [msg.key.participant, msg.key.participantAlt].filter(Boolean).map(identity.normalize);
+    return poster.some(id => mine.includes(id));
+}
+
+async function saveStatus(msg, ownerJid) {
+    const content = normalizeMessageContent(msg.message);
+    if (!content) return;
+
+    const poster = identity.normalize(msg.key.participantAlt || msg.key.participant || "") || "unknown";
+    const header = `📌 Status from +${poster}${msg.pushName ? ` (${msg.pushName})` : ""}`;
+
+    // Use the un-patched send so the typing/recording delay never applies here.
+    const send = (payload) => originalSendMessage(ownerJid, payload);
+
+    if (content.imageMessage || content.videoMessage || content.audioMessage) {
+        const buffer = await downloadMediaMessage(msg, "buffer", {}, sock);
+        if (content.imageMessage) {
+            const caption = content.imageMessage.caption;
+            return send({ image: buffer, caption: caption ? `${header}\n\n${caption}` : header });
         }
+        if (content.videoMessage) {
+            const caption = content.videoMessage.caption;
+            return send({ video: buffer, caption: caption ? `${header}\n\n${caption}` : header });
+        }
+        await send({ text: header });
+        return send({ audio: buffer, mimetype: content.audioMessage.mimetype || "audio/ogg; codecs=opus", ptt: Boolean(content.audioMessage.ptt) });
+    }
+
+    const text = content.conversation || content.extendedTextMessage?.text;
+    if (text) return send({ text: `${header}\n\n${text}` });
+    // Anything else (reactions, protocol/deletion messages, key distribution) is not a status.
+}
+
+sock.ev.on("messages.upsert", ({ messages }) => {
+    for (const msg of messages || []) {
+        if (!msg?.key?.id || msg.key.remoteJid !== "status@broadcast") continue;
+        if (!settings.get("global").status_saver) return;
+        if (isOwnStatus(msg) || seenStatusIds.has(msg.key.id)) continue;
+
+        const ts = Number(msg.messageTimestamp);
+        if (ts && Date.now() / 1000 - ts > STATUS_MAX_AGE_SECONDS) continue;
+
+        const ownerNumber = identity.getBotOwner();
+        if (!ownerNumber) continue;
+
+        markStatusSeen(msg.key.id);
+        // Serialize so a burst of statuses is saved in order, one failure never blocks the rest.
+        statusQueue = statusQueue.then(async () => {
+            try {
+                await saveStatus(msg, ownerNumber + "@s.whatsapp.net");
+                console.log(`[STATUS-SAVER] Saved status ${msg.key.id} from ${msg.key.participantAlt || msg.key.participant || "unknown"}`);
+            } catch (error) {
+                console.error("[STATUS-SAVER] Save failed:", error.message || error);
+            }
+        });
     }
 });
 // ===== STATUS SAVER LISTENER END =====
