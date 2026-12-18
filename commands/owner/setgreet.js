@@ -48,6 +48,28 @@ module.exports = {
             });
         }
 
+        // .setgreet reset [number]: undo seeding / forget contacts so they count as new again
+        // Numbers may be typed with spaces or dashes, so check everything after "reset".
+        const resetTarget = args.slice(1).join(" ");
+        if (
+            args[0].toLowerCase() === "reset" &&
+            (args.length === 1 || /^\+?[\d\s-]{5,}$/.test(resetTarget))
+        ) {
+            if (args.length > 1) {
+                const number = resetTarget.replace(/\D/g, "");
+                greet.remove(greet.idsFor(number));
+                return sock.sendMessage(jid, {
+                    text: t("owner.setgreet_reset_one").replaceAll("{number}", number)
+                });
+            }
+            const count = greet.clear();
+            // The owner undid the seeding on purpose, so .setgreet on must not redo it.
+            settings.set("global", "greet_seeded", true);
+            return sock.sendMessage(jid, {
+                text: t("owner.setgreet_reset_all").replaceAll("{count}", String(count))
+            });
+        }
+
         if (option === "on") {
             if (!config.greet_message) {
                 return sock.sendMessage(jid, { text: t("owner.setgreet_no_message") });
