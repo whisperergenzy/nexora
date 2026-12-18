@@ -101,6 +101,7 @@ module.exports = {
   "setbio": "Modifier la bio WhatsApp",
   "setbotname": "Changer le nom du bot.",
   "setgoodbye": "Définir le message d'au revoir.",
+  "setgreet": "Définir un message d'accueil automatique pour les nouvelles discussions",
   "setprofilename": "Modifier le nom du profil WhatsApp",
   "setsudo": "Ajouter un membre sudo",
   "settings": "Afficher les paramètres actuels du groupe",
