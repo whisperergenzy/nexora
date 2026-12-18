@@ -1,7 +1,17 @@
 const settings = require("../../lib/settings");
+const identity = require("../../lib/identity");
+const greet = require("../../lib/greet");
 const { t } = require("../../lib/lang");
 
 const MAX_LENGTH = 1000;
+
+// Mark contacts the bot already talks to as "already seen" (never greeted).
+function seedExistingContacts(sock, strict) {
+    const exclude = [identity.getBotOwner(), sock.user?.id, sock.user?.lid]
+        .filter(Boolean)
+        .map(identity.normalize);
+    return greet.seedFromSessions({ strict, exclude });
+}
 
 module.exports = {
     name: "setgreet",
@@ -27,12 +37,34 @@ module.exports = {
             });
         }
 
+        // .setgreet seed [strict]
+        if (args[0].toLowerCase() === "seed" && args.length <= 2 && (!args[1] || args[1].toLowerCase() === "strict")) {
+            const count = seedExistingContacts(sock, args[1] !== undefined);
+            if (count > 0) settings.set("global", "greet_seeded", true);
+            return sock.sendMessage(jid, {
+                text: count > 0
+                    ? t("owner.setgreet_seeded").replaceAll("{count}", String(count))
+                    : t("owner.setgreet_seed_none")
+            });
+        }
+
         if (option === "on") {
             if (!config.greet_message) {
                 return sock.sendMessage(jid, { text: t("owner.setgreet_no_message") });
             }
             settings.set("global", "greet_enabled", true);
-            return sock.sendMessage(jid, { text: t("owner.setgreet_enabled") });
+
+            // The first time greetings are turned on, mark existing contacts as seen
+            // so people who already chat with you do not get a "new chat" greeting.
+            let note = "";
+            if (!config.greet_seeded) {
+                const count = seedExistingContacts(sock, false);
+                if (count > 0) {
+                    settings.set("global", "greet_seeded", true);
+                    note = "\n" + t("owner.setgreet_seeded").replaceAll("{count}", String(count));
+                }
+            }
+            return sock.sendMessage(jid, { text: t("owner.setgreet_enabled") + note });
         }
 
         if (option === "off") {
