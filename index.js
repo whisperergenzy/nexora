@@ -401,6 +401,13 @@ Made with ❤️ by
         if (incoming?.message && !incoming.key?.fromMe) {
             messageCache.save(incoming);
         }
+        // Diagnostic for .vv: WhatsApp may deliver view-once messages to this
+        // linked device without any content. Log that (never the content).
+        if (!incoming?.message && incoming?.key && !incoming.key.fromMe &&
+            !incoming.key.remoteJid?.endsWith("@g.us") && settings.get("global").viewonce_save) {
+            console.log("[VV] Empty message received:", incoming.key.id,
+                "stubType:", incoming.messageStubType ?? "none");
+        }
     }
 
     for (const msg of messages || []) {
