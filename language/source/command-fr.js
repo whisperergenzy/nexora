@@ -27,6 +27,7 @@ module.exports = {
   "botinfo": "Afficher les informations sur le bot",
   "broadcast": "Envoyer un message à tous les groupes.",
   "calc": "🧮 𝗘𝗳𝗳𝗲𝗰𝘁𝘂𝗲𝗿 𝗱𝗲𝘀 𝗰𝗮𝗹𝗰𝘂𝗹𝘀 𝗺𝗮𝘁𝗵𝗲́𝗺𝗮𝘁𝗶𝗾𝘂𝗲𝘀 𝗵𝗼𝗿𝘀 𝗹𝗶𝗴𝗻𝗲.",
+  "catchup": "Résumé IA de ce que vous avez manqué dans un groupe",
   "clear": "Ouvrir le gestionnaire de nettoyage des discussions",
   "cmdstats": "Afficher les statistiques d'utilisation des commandes.",
   "compliment": "Faire un compliment à quelqu'un",
