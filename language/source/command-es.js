@@ -18,6 +18,7 @@ module.exports = {
   "antispam": "Activar o desactivar el anti-spam",
   "apk": "Buscar y descargar versiones de apps Android",
   "approve": "Aprobar todas las solicitudes pendientes para unirse al grupo",
+  "assistant": "Asistente de IA que responde a tus chats privados mientras estás ausente",
   "autogoodnight": "Activar o desactivar las respuestas automáticas de buenas noches",
   "autoreact": "Reaccionar automáticamente a los mensajes",
   "autorecording": "Activar o desactivar la grabación automática",

@@ -1,6 +1,7 @@
 const settings = require("../lib/settings");
 const identity = require("../lib/identity");
 const greet = require("../lib/greet");
+const assistant = require("../lib/assistant");
 
 // A message older than this is backlog (offline catch-up / history sync),
 // so it is recorded as seen but never greeted.
@@ -46,6 +47,9 @@ module.exports = {
 
         const config = settings.get("global");
         if (!config.greet_enabled || !config.greet_message) return;
+
+        // The AI assistant already answers this chat, a greeting would double-reply.
+        if (assistant.isEngaged(config, ids, settings.get(msg.key.remoteJid))) return;
 
         const timestamp = Number(msg.messageTimestamp);
         if (timestamp && Date.now() / 1000 - timestamp > MAX_AGE_SECONDS) return;
