@@ -407,6 +407,13 @@ Made with ❤️ by
             !incoming.key.remoteJid?.endsWith("@g.us") && settings.get("global").viewonce_save) {
             console.log("[VV] Empty message received:", incoming.key.id,
                 "stubType:", incoming.messageStubType ?? "none");
+            // Experiment: ask the phone to send the content again. If WhatsApp
+            // allows it, the real message arrives as a new upsert and is saved.
+            if (typeof sock.requestPlaceholderResend === "function") {
+                sock.requestPlaceholderResend(incoming.key)
+                    .then(result => console.log("[VV] Asked the phone to resend", incoming.key.id, "->", result ?? "requested"))
+                    .catch(error => console.log("[VV] Resend request failed:", error?.message || error));
+            }
         }
     }
 
