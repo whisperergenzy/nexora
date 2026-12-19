@@ -27,6 +27,19 @@ Build on a flexible command system, extend it with plugins, and configure the bo
 
 The project is under active development. The repository includes automated checks, but a passing CI run does not replace testing against a live WhatsApp account or external APIs.
 
+## ◈ Repository status
+
+| Item | Current state |
+| --- | --- |
+| Branch | `main` |
+| Runtime | Node.js / CommonJS, with WhatsApp Web powered by Baileys |
+| Command modules | 128 JavaScript command files across admin, fun, general, group, info, media, owner, and tools |
+| Languages | English, French, and Spanish |
+| Tests | Node.js test runner with focused suites for core behavior, moderation, language building, and private-chat features |
+| CI | GitHub Actions on Node.js 22 for `main`, `fixes/**`, pull requests, and manual runs |
+
+Recent additions include private-chat greeting automation, an AI receptionist mode, unanswered private-chat triage, more reliable WhatsApp status saving, and improved APK search fallbacks.
+
 ## ◈ Features
 
 | Area | What it provides |
@@ -36,6 +49,7 @@ The project is under active development. The repository includes automated check
 | Owner controls | Owner and sudo permissions, settings, and bot-management commands |
 | User utilities | AFK, activity, status, read, and presence-related helpers |
 | Media tools | Media downloads and image, sticker, and Lottie processing |
+| Private chat automation | Automatic greetings, owner-only AI replies, unread-chat triage, and status saving |
 | Extensibility | Event handlers and optional plugin commands |
 | Localization | English, French, and Spanish language resources |
 | Integrations | Optional AI, translation, and Telegram-related functionality |
@@ -59,8 +73,9 @@ Feature availability can depend on configuration, API credentials, system tools,
 - Git
 - A WhatsApp account for pairing
 - Internet access
+- FFmpeg and `yt-dlp` for media workflows
 
-Some media-processing and optional integrations may require additional system packages, Python dependencies, or API credentials.
+Python 3 and the dependencies in `requirements.txt` are optional for Telegram or other Python integrations.
 
 ### Install
 
@@ -68,7 +83,10 @@ Some media-processing and optional integrations may require additional system pa
 git clone https://github.com/whisperergenzy/nexora.git
 cd nexora
 npm ci
+npm run check
 ```
+
+`npm run check` verifies Node.js, FFmpeg, `yt-dlp`, and optional Python availability. `npm run setup` can also help prepare media and Telegram dependencies, depending on the platform.
 
 ### Check and start
 
@@ -116,6 +134,9 @@ Example commands:
 .menu
 .help
 .ping
+.setgreet <message>
+.unreplied
+.assistant on
 ```
 
 ### API keys and environment variables
