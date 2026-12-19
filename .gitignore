@@ -74,3 +74,6 @@ Thumbs.db
 
 # Runtime lock files
 telegram_stickers.lock
+
+# View-once media kept by .vv on
+database/viewonce/
