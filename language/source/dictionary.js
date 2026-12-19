@@ -129,6 +129,7 @@ module.exports = {
   "unblock": "Unblock a WhatsApp user",
   "unlock": "Unlock a message type",
   "unmute": "Unmute a member",
+  "unreplied": "List private chats waiting for your reply",
   "uptime": "Show bot uptime",
   "userinfo": "Show information about yourself or a mentioned user",
   "vcard": "Create and share a contact card.",

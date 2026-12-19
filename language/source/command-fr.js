@@ -128,6 +128,7 @@ module.exports = {
   "unblock": "Débloquer un utilisateur WhatsApp",
   "unlock": "Déverrouiller un type de message",
   "unmute": "Rétablir la parole d'un membre",
+  "unreplied": "Lister les discussions privées qui attendent votre réponse",
   "uptime": "Afficher le temps de fonctionnement du bot",
   "userinfo": "Afficher les informations sur vous-même ou un utilisateur mentionné",
   "vcard": "𝗖𝗿𝗲́𝗲𝗿 𝗲𝘁 𝗽𝗮𝗿𝘁𝗮𝗴𝗲𝗿 𝘂𝗻𝗲 𝗳𝗶𝗰𝗵𝗲 𝗱𝗲 𝗰𝗼𝗻𝘁𝗮𝗰𝘁 𝗮𝘂 𝗳𝗼𝗿𝗺𝗮𝘁 𝗩𝗖𝗙.",
