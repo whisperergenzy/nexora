@@ -154,6 +154,33 @@ Examples of supported command patterns:
 
 The exact keys required depend on the integrations you intend to use. Never commit real credentials or replace example values with live secrets in this README.
 
+### Making `.vv` work (view-once media)
+
+`.vv` resends a view-once photo or video: reply to it with `.vv`. It only works if the bot is paired as an **Android** linked device.
+
+**Why:** since November 2026 WhatsApp no longer sends the content of view-once messages to "web"-type linked devices, which is what Baileys uses by default. The bot receives an empty message, so there is nothing to download or decrypt (see Baileys issue [#2930](https://github.com/WhiskeySockets/Baileys/issues/2930)). Replying `.vv` to the quoted copy does not help either, because WhatsApp removes the media key from quotes. An Android-type companion still receives the real media.
+
+**Setup:**
+
+1. Add this line to `.env` (the `.env` command only manages API keys, so add it by hand):
+
+   ```text
+   WA_BROWSER=android
+   ```
+
+2. Stop the bot, delete the `session/` folder and start it again. The device type is sent to WhatsApp only when the number is paired, so changing `WA_BROWSER` does nothing on an existing session.
+3. Pair again with the new code. The startup log should show `[BROWSER] Device identity: Android (WA_BROWSER=android)`.
+4. Send `.vv on` so view-once photos and videos are downloaded the moment they arrive.
+
+**`.vv on` / `.vv off`:** with `on`, each view-once is kept on disk for 24 hours (at most 50 files, private, not committed to Git), so `.vv` still works after you or the bot's account have opened the media, and after a restart. `.vv off` stops saving and deletes the saved files. `.vv` then relies on the in-memory cache, which is lost on restart. `.vv status` shows the current state.
+
+**Limits and risks:**
+
+- Without `WA_BROWSER=android`, `.vv` answers that WhatsApp did not deliver the media.
+- Presenting the bot as an Android device is an unofficial workaround. WhatsApp can close it at any time (see Baileys issue [#3117](https://github.com/WhiskeySockets/Baileys/issues/3117)), and it is reportedly rejected for WhatsApp Business accounts. Try it on a spare number first, since re-pairing signs the bot out.
+- Only view-once media received after pairing can be retrieved.
+- Saving stores other people's media on your server. It is off until you send `.vv on`; turn it off if you do not want that.
+
 ## ◈ Command system
 
 Commands are organized under `commands/` by category:
@@ -282,6 +309,12 @@ Check that `database/setup.json` exists and contains a valid international phone
 <summary><strong>The WhatsApp session disconnects</strong></summary>
 
 Check the connection logs and WhatsApp account status. Re-pairing may be required. Back up and protect existing session data before changing or removing it.
+</details>
+
+<details>
+<summary><strong><code>.vv</code> says the view-once media cannot be retrieved</strong></summary>
+
+WhatsApp is not delivering view-once content to this device. Check the console: `Empty message received` means the bot is paired as a web device. Follow [Making `.vv` work](#making-vv-work-view-once-media): set `WA_BROWSER=android`, delete `session/` and pair again. If `Saw view-once … mediaKey: yes` appears but `.vv` still fails, send `.vv on` first so new media is saved on arrival.
 </details>
 
 <details>
