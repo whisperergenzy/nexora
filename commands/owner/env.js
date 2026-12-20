@@ -9,8 +9,7 @@ const ENV_FILE = path.join(process.cwd(), ".env");
 const KEYS = {
     NEWS_API_KEY: { label: "NewsAPI" },
     TMDB_API_KEY: { label: "TMDB" },
-    GROQ_API_KEY: { label: "Groq" },
-    JAMENDO_CLIENT_ID: { label: "Jamendo" }
+    GROQ_API_KEY: { label: "Groq" }
 };
 
 function readEnv() {
@@ -47,7 +46,7 @@ module.exports = {
     description: "Manage API keys securely",
     category: "owner",
     permission: "owner",
-    usage: ".env set/status/remove/guide",
+    usage: ".env set/status/remove",
     minArgs: 1,
 
     execute: async (sock, msg, args = []) => {
@@ -55,7 +54,7 @@ module.exports = {
         if (!jid) return;
         const action = args[0]?.toLowerCase();
         const env = readEnv();
-        if (!action || !["set", "remove", "status", "guide"].includes(action)) {
+        if (!action || !["set", "remove", "status"].includes(action)) {
             return usage(jid)(sock);
         }
 
@@ -66,7 +65,6 @@ module.exports = {
                 `📰 NewsAPI: ${mask(env.NEWS_API_KEY)}`,
                 `🎬 TMDB: ${mask(env.TMDB_API_KEY)}`,
                 `🧠 Groq: ${mask(env.GROQ_API_KEY)}`,
-                `🎵 Jamendo: ${mask(env.JAMENDO_CLIENT_ID)}`,
                 "",
                 t(jid, "owner.env_status_footer")
             ];
@@ -97,14 +95,6 @@ module.exports = {
             delete process.env[key];
             writeEnv(env);
             return sock.sendMessage(jid, { text: t(jid, "owner.env_removed").replace("{service}", KEYS[key].label) });
-        }
-
-        if (action === "guide") {
-            const key = args[1]?.toUpperCase();
-            if (key === "JAMENDO_CLIENT_ID") {
-                return sock.sendMessage(jid, { text: t(jid, "owner.env_jamendo_guide") });
-            }
-            return sock.sendMessage(jid, { text: t(jid, "owner.env_guides_list") });
         }
     }
 };

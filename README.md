@@ -149,7 +149,6 @@ Examples of supported command patterns:
 .env status
 .env set KEY VALUE
 .env remove KEY
-.env guide JAMENDO_CLIENT_ID
 ```
 
 The exact keys required depend on the integrations you intend to use. Never commit real credentials or replace example values with live secrets in this README.
