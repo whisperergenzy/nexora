@@ -136,7 +136,7 @@ module.exports = {
   "userinfo": "Show information about yourself or a mentioned user",
   "vcard": "Create and share a contact card.",
   "version": "Show Baileys version",
-  "vv": "Retrieve view once media",
+  "vv": "Reply to a view-once photo or video to get it back (.vv on keeps copies for 24h)",
   "warn": "Warn a group member",
   "warnings": "Check a user's warnings",
   "warnlimit": "Set the maximum warnings before a member is removed",

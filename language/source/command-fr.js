@@ -135,7 +135,7 @@ module.exports = {
   "userinfo": "Afficher les informations sur vous-même ou un utilisateur mentionné",
   "vcard": "𝗖𝗿𝗲́𝗲𝗿 𝗲𝘁 𝗽𝗮𝗿𝘁𝗮𝗴𝗲𝗿 𝘂𝗻𝗲 𝗳𝗶𝗰𝗵𝗲 𝗱𝗲 𝗰𝗼𝗻𝘁𝗮𝗰𝘁 𝗮𝘂 𝗳𝗼𝗿𝗺𝗮𝘁 𝗩𝗖𝗙.",
   "version": "Afficher la version de Baileys",
-  "vv": "Récupérer un média à vue unique",
+  "vv": "Répondez à une photo ou vidéo en vue unique pour la récupérer (.vv on garde des copies 24 h)",
   "warn": "Avertir un membre du groupe",
   "warnings": "Afficher les avertissements d'un utilisateur",
   "warnlimit": "Définir le maximum d'avertissements avant d'expulser un membre",

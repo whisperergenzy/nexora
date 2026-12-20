@@ -42,7 +42,7 @@ async function sendMedia(sock, jid, type, content, caption) {
 
 module.exports = {
     name: "vv",
-    description: "Retrieve view once media",
+    description: "Reply to a view-once photo or video to get it back (.vv on keeps copies for 24h)",
     category: "tools",
     usage: ".vv (reply to a view-once) | .vv on/off/status",
 

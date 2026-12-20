@@ -137,7 +137,7 @@ module.exports = {
   "userinfo": "Mostrar información sobre ti o un usuario mencionado",
   "vcard": "Crear una tarjeta de contacto vCard",
   "version": "Mostrar la versión de Baileys",
-  "vv": "Recuperar medios de una sola vista",
+  "vv": "Responde a una foto o video de vista única para recuperarlo (.vv on guarda copias 24 h)",
   "warn": "Advertir a un miembro del grupo",
   "warnings": "Ver las advertencias de un usuario",
   "warnlimit": "Establecer el máximo de advertencias antes de expulsar a un miembro",
