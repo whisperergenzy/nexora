@@ -134,6 +134,8 @@ async function startBot() {
         }
         const browser = wantAndroid && typeof Browsers?.android === "function" ? Browsers.android("13") : undefined;
 
+        console.log("[BROWSER] Device identity:", browser ? "Android (WA_BROWSER=android)" : "default web");
+
         sock = makeWASocket({
             version: waVersionResult.version,
             auth: state,
