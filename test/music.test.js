@@ -12,8 +12,10 @@ test("scoreTrack rewards title and artist matches", () => {
 
 test("Audius results keep only streamable tracks with a title and artist", () => {
     const data = { data: [
-        { id: "1", title: "Sunrise", duration: 200, user: { name: "Ann" }, is_streamable: true },
-        { id: "2", title: "Hidden", user: { name: "Bob" }, is_streamable: false },
+        { id: "1", title: "Sunrise", duration: 200, user: { name: "Ann" }, is_streamable: true, is_downloadable: true },
+        { id: "2", title: "Hidden", user: { name: "Bob" }, is_streamable: false, is_downloadable: true },
+        { id: "5", title: "Stream only", user: { name: "Dee" }, is_streamable: true, is_downloadable: false },
+        { id: "6", title: "Gated", user: { name: "Eve" }, is_streamable: true, is_downloadable: true, is_download_gated: true },
         { id: "3", title: "", user: { name: "Cy" } },
         { id: "4", title: "No artist" }
     ] };
@@ -119,4 +121,29 @@ test("small helpers", () => {
     assert.deepEqual(music.getMimeAndExtension("audio/flac"), { mimetype: "audio/flac", extension: "flac", asDocument: true });
     assert.equal(music.getMimeAndExtension("application/octet-stream", "x/y.ogg").extension, "ogg");
     assert.equal(music.getMimeAndExtension("", "").extension, "mp3");
+});
+
+test("a result must contain most of the typed words, so one shared word is not enough", () => {
+    // Real case: searching "p-square story" returned unrelated tracks that only shared "story" or "square".
+    const query = "p-square story";
+    const rated = (title, artist) => ({ source: "Audius", title, artist, duration: 100, ...{ score: music.scoreTrack(query, title, artist), coverage: music.queryCoverage(query, title, artist) } });
+    const unrelated = [
+        rated("09 - OVDS - Story (P.C.B. Remix)", "P.C.B."),
+        rated("The Square", "My History"),
+        rated("Dagon Short Story Audiobook (H.P. Lovecraft)", "Jack Voraces"),
+        rated("If Heaven Wrote Our Story", "Josh P")
+    ];
+    assert.equal(music.rankResults(unrelated).length, 0);
+
+    const wanted = rated("Story", "P-Square");
+    assert.equal(music.queryCoverage(query, "Story", "P-Square"), 1);
+    assert.deepEqual(music.rankResults([...unrelated, wanted]).map(r => r.title), ["Story"]);
+});
+
+test("queryCoverage handles accents, plurals and single-word queries", () => {
+    assert.equal(music.queryCoverage("Beyoncé halo", "Halo", "Beyonce"), 1);
+    assert.equal(music.queryCoverage("squares", "The Square", ""), 1);
+    assert.equal(music.queryCoverage("story", "My Story", ""), 1);
+    assert.equal(music.queryCoverage("story", "Other", ""), 0);
+    assert.equal(music.queryCoverage("", "x", ""), 0);
 });
