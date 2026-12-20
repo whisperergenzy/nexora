@@ -1,5 +1,5 @@
 const { t } = require("./lib/lang");
-const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestWaWebVersion, downloadMediaMessage, normalizeMessageContent } = require("@whiskeysockets/baileys");
+const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestWaWebVersion, downloadMediaMessage, normalizeMessageContent, Browsers } = require("@whiskeysockets/baileys");
 const pino = require("pino");
 const fs = require("fs");
 const { loadCommands, loadPluginCommands, handleMessage } = require("./handler");
@@ -123,10 +123,22 @@ async function startBot() {
             console.log("[WHATSAPP VERSION] Using fetched version:", waVersionResult.version.join("."));
         }
 
+        // WA_BROWSER=android pairs the bot as an Android companion device. WhatsApp
+        // withholds view-once media from "web" companions, so .vv only works with
+        // this identity. It is applied when the number is paired, so changing it
+        // needs a fresh pairing (delete the session folder).
+        require("dotenv").config({ override: true });
+        const wantAndroid = String(process.env.WA_BROWSER || "").toLowerCase() === "android";
+        if (wantAndroid && typeof Browsers?.android !== "function") {
+            console.log("[BROWSER] WA_BROWSER=android needs a newer Baileys; using the default identity.");
+        }
+        const browser = wantAndroid && typeof Browsers?.android === "function" ? Browsers.android("13") : undefined;
+
         sock = makeWASocket({
             version: waVersionResult.version,
             auth: state,
             printQRInTerminal: false,
+            ...(browser ? { browser } : {}),
             logger: pino({ level: process.env.BAILEYS_LOG_LEVEL || "warn" })
         });
         activeSock = sock;
@@ -406,14 +418,8 @@ Made with ❤️ by
         if (!incoming?.message && incoming?.key && !incoming.key.fromMe &&
             !incoming.key.remoteJid?.endsWith("@g.us") && settings.get("global").viewonce_save) {
             console.log("[VV] Empty message received:", incoming.key.id,
-                "stubType:", incoming.messageStubType ?? "none");
-            // Experiment: ask the phone to send the content again. If WhatsApp
-            // allows it, the real message arrives as a new upsert and is saved.
-            if (typeof sock.requestPlaceholderResend === "function") {
-                sock.requestPlaceholderResend(incoming.key)
-                    .then(result => console.log("[VV] Asked the phone to resend", incoming.key.id, "->", result ?? "requested"))
-                    .catch(error => console.log("[VV] Resend request failed:", error?.message || error));
-            }
+                "stubType:", incoming.messageStubType ?? "none",
+                "- probably a view-once: WhatsApp does not send its content to web-type linked devices (see WA_BROWSER).");
         }
     }
 

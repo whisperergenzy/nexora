@@ -109,7 +109,7 @@ module.exports = {
 
         // Without the media key nothing can be decrypted, so do not even try.
         if (!hasBytes(item.mediaKey) || !(item.directPath || item.url)) {
-            console.log("[VV] No media key for", contextInfo.stanzaId, "- the message was not cached and was not saved on arrival.");
+            console.log("[VV] No media key for", contextInfo.stanzaId, "- WhatsApp did not deliver this view-once to the bot (see WA_BROWSER).");
             return sock.sendMessage(jid, { text: t("tools.vv_not_cached") });
         }
 
