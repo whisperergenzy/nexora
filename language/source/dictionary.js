@@ -73,7 +73,7 @@ module.exports = {
   "moderation": "No description.",
   "modlog": "Show recent group moderation and membership events",
   "movie": "Search for movie information",
-  "music": "Search multiple catalogs and send permitted full-track downloads",
+  "music": "Search free, permitted music catalogs and send the track you pick",
   "mute": "Mute a member temporarily",
   "mutelist": "Show muted members",
   "news": "Show latest headlines",
