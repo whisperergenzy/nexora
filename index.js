@@ -5,13 +5,14 @@ if (require.main === module && !process.env.NEXORA_SUPERVISED) {
 }
 
 const { t } = require("./lib/lang");
-const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestWaWebVersion, downloadMediaMessage, normalizeMessageContent, Browsers } = require("@whiskeysockets/baileys");
+const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestWaWebVersion, Browsers } = require("@whiskeysockets/baileys");
 const pino = require("pino");
 const fs = require("fs");
 const { loadCommands, loadPluginCommands, handleMessage } = require("./handler");
 const { loadEvents, runEvents } = require("./eventHandler");
 const settings = require("./lib/settings");
 const restart = require("./lib/restart");
+const { saveStatus } = require("./lib/status-save");
 const { RESTART_EXIT_CODE } = require("./lib/supervisor");
 
 
@@ -232,35 +233,6 @@ function isOwnStatus(msg) {
     return poster.some(id => mine.includes(id));
 }
 
-async function saveStatus(msg, ownerJid) {
-    const content = normalizeMessageContent(msg.message);
-    if (!content) return;
-
-    const poster = identity.normalize(msg.key.participantAlt || msg.key.participant || "") || "unknown";
-    const header = `📌 Status from +${poster}${msg.pushName ? ` (${msg.pushName})` : ""}`;
-
-    // Use the un-patched send so the typing/recording delay never applies here.
-    const send = (payload) => originalSendMessage(ownerJid, payload);
-
-    if (content.imageMessage || content.videoMessage || content.audioMessage) {
-        const buffer = await downloadMediaMessage(msg, "buffer", {}, { logger: sock.logger, reuploadRequest: sock.updateMediaMessage });
-        if (content.imageMessage) {
-            const caption = content.imageMessage.caption;
-            return send({ image: buffer, caption: caption ? `${header}\n\n${caption}` : header });
-        }
-        if (content.videoMessage) {
-            const caption = content.videoMessage.caption;
-            return send({ video: buffer, caption: caption ? `${header}\n\n${caption}` : header });
-        }
-        await send({ text: header });
-        return send({ audio: buffer, mimetype: content.audioMessage.mimetype || "audio/ogg; codecs=opus", ptt: Boolean(content.audioMessage.ptt) });
-    }
-
-    const text = content.conversation || content.extendedTextMessage?.text;
-    if (text) return send({ text: `${header}\n\n${text}` });
-    // Anything else (reactions, protocol/deletion messages, key distribution) is not a status.
-}
-
 sock.ev.on("messages.upsert", ({ messages }) => {
     for (const msg of messages || []) {
         if (!msg?.key?.id || msg.key.remoteJid !== "status@broadcast") continue;
@@ -282,7 +254,8 @@ sock.ev.on("messages.upsert", ({ messages }) => {
             let lastError;
             for (let attempt = 1; attempt <= STATUS_SAVE_ATTEMPTS; attempt++) {
                 try {
-                    await saveStatus(msg, ownerNumber + "@s.whatsapp.net");
+                    // The un-patched send avoids the typing/recording delay.
+                    await saveStatus(sock, msg, payload => originalSendMessage(ownerNumber + "@s.whatsapp.net", payload));
                     markStatusSeen(msg.key.id);
                     console.log(`[STATUS-SAVER] Saved status ${msg.key.id} from ${msg.key.participantAlt || msg.key.participant || "unknown"}`);
                     return;

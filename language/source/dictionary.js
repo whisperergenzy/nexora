@@ -98,6 +98,7 @@ module.exports = {
   "revoke": "Generate a new group invite link",
   "roast": "Funny roast a user",
   "robot": "Read a replied text using a robotic voice",
+  "save": "Reply to a status to save it",
   "schedule": "Schedule a message to be sent to a WhatsApp group.",
   "seen": "Show when a user was last active",
   "send": "No description.",

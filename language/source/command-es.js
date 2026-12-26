@@ -99,6 +99,7 @@ module.exports = {
   "revoke": "Generar un nuevo enlace de invitación del grupo",
   "roast": "Trollear a un usuario con humor",
   "robot": "Leer un texto respondido con voz robótica",
+  "save": "Responder a un estado para guardarlo",
   "schedule": "Programar un mensaje para enviar a un grupo de WhatsApp.",
   "seen": "Mostrar cuándo estuvo activo un usuario por última vez",
   "send": "Sin descripción.",

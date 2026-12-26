@@ -569,6 +569,8 @@ module.exports = {
   "owner.restart_done": "✅ *𝑵𝑬𝑿𝑶𝑹𝑨 𝒂 𝒓𝒆𝒅𝒆́𝒎𝒂𝒓𝒓𝒆́ 𝒂𝒗𝒆𝒄 𝒔𝒖𝒄𝒄𝒆̀𝒔.*",
   "owner.restart_started": "🔄 *𝑹𝒆𝒅𝒆́𝒎𝒂𝒓𝒓𝒂𝒈𝒆 𝒅𝒆 𝑵𝑬𝑿𝑶𝑹𝑨...*",
   "owner.restart_unavailable": "❌ *𝑹𝒆𝒅𝒆́𝒎𝒂𝒓𝒓𝒂𝒈𝒆 𝒊𝒏𝒅𝒊𝒔𝒑𝒐𝒏𝒊𝒃𝒍𝒆.*\n\n𝑫𝒆́𝒎𝒂𝒓𝒓𝒆𝒛 𝒍𝒆 𝒃𝒐𝒕 𝒂𝒗𝒆𝒄 npm start.",
+  "owner.save_failed": "❌ *𝑰𝒎𝒑𝒐𝒔𝒔𝒊𝒃𝒍𝒆 𝒅’𝒆𝒏𝒓𝒆𝒈𝒊𝒔𝒕𝒓𝒆𝒓 𝒄𝒆 𝒔𝒕𝒂𝒕𝒖𝒕.* 𝑰𝒍 𝒂 𝒑𝒆𝒖𝒕-𝒆̂𝒕𝒓𝒆 𝒆𝒙𝒑𝒊𝒓𝒆́.",
+  "owner.save_usage": "📌 *𝑼𝒕𝒊𝒍𝒊𝒔𝒂𝒕𝒊𝒐𝒏 :*\n𝑹𝒆́𝒑𝒐𝒏𝒅𝒆𝒛 𝒂̀ 𝒖𝒏 𝒔𝒕𝒂𝒕𝒖𝒕 𝒂𝒗𝒆𝒄 .save",
   "owner.secret_success": "👑 *𝑨𝒄𝒄𝒆̀𝒔 𝒑𝒓𝒐𝒑𝒓𝒊𝒆́𝒕𝒂𝒊𝒓𝒆 𝒄𝒐𝒏𝒇𝒊𝒓𝒎𝒆́ !*",
   "owner.setbio_failed": "❌ 𝑰𝒎𝒑𝒐𝒔𝒔𝒊𝒃𝒍𝒆 𝒅𝒆 𝒎𝒐𝒅𝒊𝒇𝒊𝒆𝒓 𝒍𝒂 𝒃𝒊𝒐 𝑾𝑕𝒂𝒕𝒔𝑨𝒑𝒑.",
   "owner.setbio_success": "✅ 𝑩𝒊𝒐 𝑾𝑕𝒂𝒕𝒔𝑨𝒑𝒑 𝒎𝒊𝒔𝒆 𝒂̀ 𝒋𝒐𝒖𝒓.\n\n📝 {bio}",
