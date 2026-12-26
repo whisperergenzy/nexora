@@ -39,6 +39,8 @@ module.exports = {
   "demote": "Retirer les droits d'administrateur à un membre",
   "dic": "Rechercher des définitions de mots",
   "dictionary": "Rechercher la définition d'un mot",
+  "disable": "Désactiver une commande jusqu'à sa réactivation",
+  "enable": "Réactiver une commande désactivée",
   "env": "🔐 Gérer les clés API du bot en toute sécurité.",
   "facebook": "Télécharger une vidéo Facebook",
   "findcmd": "Rechercher les commandes disponibles en décrivant ce que vous souhaitez faire.",

@@ -40,6 +40,8 @@ module.exports = {
   "demote": "Remove admin status from a member",
   "dic": "Look up word definitions",
   "dictionary": "Look up word definitions",
+  "disable": "Disable a command until it is enabled again",
+  "enable": "Enable a disabled command",
   "env": "Manage API keys securely",
   "facebook": "Download a Facebook video",
   "findcmd": "Search available commands by describing what you want to do.",

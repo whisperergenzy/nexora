@@ -12,6 +12,7 @@ const cooldowns = new Map();
 const loadedCommandDirectories = new Set();
 let pluginCommandsLoaded = false;
 const session = require("./lib/session");
+const commandToggle = require("./lib/command-toggle");
 
 async function isAdmin(sock, msg) {
     const jid = msg.key?.remoteJid || "";
@@ -298,6 +299,18 @@ ${t(jid, "owner.afk_return_footer")}`
         const current =
             session.get(jid) ||
             session.get(msg.key?.remoteJidAlt);
+
+        // A pending reply must not run a command that was disabled meanwhile.
+        const sessionCommand =
+            current?.type === "media_quality" ? current.command
+                : current?.type === "world_chain" ? "world"
+                    : current?.type;
+
+        if (current && commandToggle.isDisabled(sessionCommand)) {
+            session.delete(jid);
+            if (msg.key?.remoteJidAlt) session.delete(msg.key.remoteJidAlt);
+            return;
+        }
 
         // World Chain accepts answers from whichever player owns the current turn.
         // Other interactive sessions remain bound to their initiating sender.
@@ -713,6 +726,14 @@ ${t(jid, "owner.afk_return_footer")}`
         if (!admin) {
             return sock.sendMessage(jid, { text: t("admin_only") });
         }
+    }
+
+    // Checked after permissions so unauthorized users learn nothing.
+    if (commandToggle.isDisabled(command.name || cmd)) {
+        return sock.sendMessage(jid, {
+            text: t(jid, "owner.command_disabled")
+                .replaceAll("{command}", String(command.name || cmd).toLowerCase())
+        });
     }
 
     if (command.usage && command.minArgs) {
