@@ -1,3 +1,9 @@
+// Run the bot under a small supervisor so .restart can start it again.
+if (require.main === module && !process.env.NEXORA_SUPERVISED) {
+    require("./lib/supervisor").run(__filename);
+    return;
+}
+
 const { t } = require("./lib/lang");
 const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestWaWebVersion, downloadMediaMessage, normalizeMessageContent, Browsers } = require("@whiskeysockets/baileys");
 const pino = require("pino");
@@ -5,6 +11,8 @@ const fs = require("fs");
 const { loadCommands, loadPluginCommands, handleMessage } = require("./handler");
 const { loadEvents, runEvents } = require("./eventHandler");
 const settings = require("./lib/settings");
+const restart = require("./lib/restart");
+const { RESTART_EXIT_CODE } = require("./lib/supervisor");
 
 
 const setup = require("./lib/setup");
@@ -301,6 +309,7 @@ sock.ev.on("messages.upsert", ({ messages }) => {
                 if (activeSock === sock && global.sock === sock) global.sockReady = true;
 
                 require("./lib/scheduler").start(sock);
+                await restart.announce(sock);
                 
                 const owner =
     sock.user.id.split(":")[0];
@@ -699,7 +708,7 @@ const START_TIME = Date.now();
 global.START_TIME = START_TIME;
 
 
-function shutdown(signal) {
+function shutdown(signal, exitCode = 0) {
     if (shuttingDown) return;
     shuttingDown = true;
     clearReconnectTimer();
@@ -720,13 +729,13 @@ function shutdown(signal) {
     }
 
     if (!sock?.ws || typeof sock.ws.close !== "function") {
-        process.exit(0);
+        process.exit(exitCode);
         return;
     }
 
     let finished = false;
-    const forceExit = setTimeout(() => finish(0), 5000);
-    const finish = (code = 0) => {
+    const forceExit = setTimeout(() => finish(exitCode), 5000);
+    const finish = (code = exitCode) => {
         if (finished) return;
         finished = true;
         clearTimeout(forceExit);
@@ -735,7 +744,7 @@ function shutdown(signal) {
 
     try {
         if (typeof sock.ws.once === "function") {
-            sock.ws.once("close", () => finish(0));
+            sock.ws.once("close", () => finish(exitCode));
         }
         sock.ws.close();
     } catch (error) {
@@ -743,8 +752,11 @@ function shutdown(signal) {
         finish(1);
     }
 }
-process.once("SIGINT", () => shutdown("SIGINT"));
-process.once("SIGTERM", () => shutdown("SIGTERM"));
+// "on", not "once": a terminal Ctrl+C can arrive twice (direct and forwarded).
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+// The delay lets the "restarting" reply leave before the socket closes.
+restart.onRestart(() => setTimeout(() => shutdown("RESTART", RESTART_EXIT_CODE), 1500));
 
 async function boot() {
     try {

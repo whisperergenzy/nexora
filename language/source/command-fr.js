@@ -94,7 +94,7 @@ module.exports = {
   "read": "Activer ou désactiver la lecture automatique",
   "resetdb": "🗄️ Réinitialiser les fichiers de la base de données avec sauvegarde et confirmation.",
   "resetwarn": "Réinitialiser les avertissements d'un utilisateur",
-  "restart": "Redémarrer NEXORA",
+  "restart": "Redémarrer le bot",
   "revoke": "Générer un nouveau lien d'invitation du groupe",
   "roast": "Taquiner un utilisateur avec humour",
   "robot": "Lire un texte cité avec une voix robotique",
