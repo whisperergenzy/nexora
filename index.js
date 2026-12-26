@@ -97,6 +97,9 @@ console.error = (...args) => {
     originalError(...safeArgs);
 };
 
+// Keep encryption keys printed by libsignal out of the console and .logs.
+require("./lib/redact-session").install();
+
 let reconnectTimer = null;
 let shuttingDown = false;
 let activeSock = null;
