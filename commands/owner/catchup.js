@@ -59,6 +59,8 @@ async function groupName(sock, jid) {
     return catchup.name(jid);
 }
 
+const isGroupJid = value => /^[0-9-]+@g\.us$/.test(value);
+
 async function buildSummary(sock, jid, spanMs) {
     const since = Date.now() - spanMs;
     const messages = catchup.messages(jid, { since });
@@ -117,7 +119,7 @@ module.exports = {
     description: "AI summary of what you missed in a group",
     category: "owner",
     permission: "owner",
-    usage: ".catchup on/off/clear | [3h] | list | <n> [3h]",
+    usage: ".catchup on/off/clear | <jid> on/off/clear | [3h] | list | <n|jid> [3h]",
 
     execute: async (sock, msg, args) => {
         const here = msg.key.remoteJid;
@@ -155,6 +157,44 @@ module.exports = {
             return sendPrivate(fill(t("owner.catchup_cleared"), { count }));
         }
 
+        // .catchup <jid> on/off/clear: manage a group from any chat.
+        const jidAction = (args[1] || "").toLowerCase();
+
+        if (isGroupJid(action) && args.length === 2 && ["on", "off", "clear"].includes(jidAction)) {
+            if (jidAction === "on") {
+                let subject;
+                try {
+                    subject = (await sock.groupMetadata(action))?.subject;
+                } catch (error) {
+                    console.error("[CATCHUP] Group lookup failed:", error.message);
+                    return sendPrivate(t("owner.catchup_jid_not_found"));
+                }
+
+                // Members must be told first; without the notice nothing is recorded.
+                try {
+                    await sock.sendMessage(action, { text: t("owner.catchup_notice") });
+                } catch (error) {
+                    console.error("[CATCHUP] Notice failed:", error.message);
+                    return sendPrivate(t("owner.catchup_notice_failed"));
+                }
+
+                settings.set(action, "catchup", true);
+                catchup.track(action, subject || "");
+                return sendPrivate(fill(t("owner.catchup_enabled_for"), { group: plain(subject) || action }));
+            }
+
+            const known = catchup.list().some(group => group.jid === action);
+            if (!known && !settings.get(action).catchup) return sendPrivate(t("owner.catchup_not_enabled"));
+
+            const group = plain(catchup.name(action)) || action;
+            const count = catchup.clear(action);
+            if (jidAction === "off") {
+                settings.set(action, "catchup", false);
+                return sendPrivate(fill(t("owner.catchup_disabled_for"), { group, count }));
+            }
+            return sendPrivate(fill(t("owner.catchup_cleared_for"), { group, count }));
+        }
+
         if (action === "list" && args.length === 1) {
             const groups = catchup.list();
             if (!groups.length) return sendPrivate(t("owner.catchup_list_none"));
@@ -166,11 +206,13 @@ module.exports = {
             return sendPrivate(fill(t("owner.catchup_list_header"), { count: groups.length }) + "\n\n" + lines.join("\n\n"));
         }
 
-        // .catchup [duration]  or  .catchup <n> [duration]
+        // .catchup [duration]  or  .catchup <n|jid> [duration]
         const rest = args.slice();
         let target = inGroup ? here : null;
 
-        if (rest.length && /^\d{1,3}$/.test(rest[0])) {
+        if (rest.length && isGroupJid(rest[0])) {
+            target = rest.shift();
+        } else if (rest.length && /^\d{1,3}$/.test(rest[0])) {
             const group = catchup.list()[Number(rest.shift()) - 1];
             if (!group) return sendPrivate(t("owner.catchup_invalid_group"));
             target = group.jid;
