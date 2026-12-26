@@ -5,13 +5,14 @@ if (require.main === module && !process.env.NEXORA_SUPERVISED) {
 }
 
 const { t } = require("./lib/lang");
-const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestWaWebVersion, downloadMediaMessage, normalizeMessageContent, Browsers } = require("@whiskeysockets/baileys");
+const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestWaWebVersion, Browsers } = require("@whiskeysockets/baileys");
 const pino = require("pino");
 const fs = require("fs");
 const { loadCommands, loadPluginCommands, handleMessage } = require("./handler");
 const { loadEvents, runEvents } = require("./eventHandler");
 const settings = require("./lib/settings");
 const restart = require("./lib/restart");
+const { createStatusSaver } = require("./lib/status-saver");
 const { RESTART_EXIT_CODE } = require("./lib/supervisor");
 
 
@@ -197,105 +198,14 @@ sock.ev.on("creds.update", saveCreds);
 // ===== STATUS SAVER LISTENER START =====
 const identity = require("./lib/identity"); // removed duplicate settings
 
-// Statuses live 24h. After a disconnect WhatsApp redelivers the ones that were
-// missed while offline, so the age limit must cover the whole lifetime.
-const STATUS_MAX_AGE_SECONDS = 24 * 60 * 60;
-const STATUS_SAVE_ATTEMPTS = 3;
-const SEEN_STATUS_FILE = "./database/status-seen.json";
-const seenStatusIds = new Set(
-    (() => {
-        try { return JSON.parse(require("fs").readFileSync(SEEN_STATUS_FILE, "utf8")); } catch { return []; }
-    })()
-);
-let statusQueue = Promise.resolve();
-
-function persistSeenStatuses() {
-    try {
-        require("fs").writeFileSync(SEEN_STATUS_FILE, JSON.stringify([...seenStatusIds]));
-    } catch { /* best effort */ }
-}
-
-function markStatusSeen(id) {
-    seenStatusIds.add(id);
-    if (seenStatusIds.size > 1000) seenStatusIds.delete(seenStatusIds.values().next().value);
-    persistSeenStatuses();
-}
-
-function statusLog(reason, msg) {
-    console.log(`[STATUS-SAVER] Skipped ${msg.key.id} (${reason}) from ${msg.key.participantAlt || msg.key.participant || "unknown"}`);
-}
-
-function isOwnStatus(msg) {
-    if (msg.key.fromMe) return true;
-    const mine = [sock.user?.id, sock.user?.lid].filter(Boolean).map(identity.normalize);
-    const poster = [msg.key.participant, msg.key.participantAlt].filter(Boolean).map(identity.normalize);
-    return poster.some(id => mine.includes(id));
-}
-
-async function saveStatus(msg, ownerJid) {
-    const content = normalizeMessageContent(msg.message);
-    if (!content) return;
-
-    const poster = identity.normalize(msg.key.participantAlt || msg.key.participant || "") || "unknown";
-    const header = `📌 Status from +${poster}${msg.pushName ? ` (${msg.pushName})` : ""}`;
-
-    // Use the un-patched send so the typing/recording delay never applies here.
-    const send = (payload) => originalSendMessage(ownerJid, payload);
-
-    if (content.imageMessage || content.videoMessage || content.audioMessage) {
-        const buffer = await downloadMediaMessage(msg, "buffer", {}, { logger: sock.logger, reuploadRequest: sock.updateMediaMessage });
-        if (content.imageMessage) {
-            const caption = content.imageMessage.caption;
-            return send({ image: buffer, caption: caption ? `${header}\n\n${caption}` : header });
-        }
-        if (content.videoMessage) {
-            const caption = content.videoMessage.caption;
-            return send({ video: buffer, caption: caption ? `${header}\n\n${caption}` : header });
-        }
-        await send({ text: header });
-        return send({ audio: buffer, mimetype: content.audioMessage.mimetype || "audio/ogg; codecs=opus", ptt: Boolean(content.audioMessage.ptt) });
-    }
-
-    const text = content.conversation || content.extendedTextMessage?.text;
-    if (text) return send({ text: `${header}\n\n${text}` });
-    // Anything else (reactions, protocol/deletion messages, key distribution) is not a status.
-}
-
-sock.ev.on("messages.upsert", ({ messages }) => {
-    for (const msg of messages || []) {
-        if (!msg?.key?.id || msg.key.remoteJid !== "status@broadcast") continue;
-        if (!settings.get("global").status_saver) return;
-        if (!msg.message) { statusLog("empty - WhatsApp sent no content", msg); continue; }
-        if (isOwnStatus(msg)) continue;
-        if (seenStatusIds.has(msg.key.id)) continue;
-
-        const ts = Number(msg.messageTimestamp);
-        if (ts && Date.now() / 1000 - ts > STATUS_MAX_AGE_SECONDS) { statusLog("older than 24h", msg); continue; }
-
-        const ownerNumber = identity.getBotOwner();
-        if (!ownerNumber) continue;
-
-        // Claim the id now so a duplicate delivery cannot queue it twice; it is
-        // released again if every attempt fails so a redelivery can retry.
-        seenStatusIds.add(msg.key.id);
-        statusQueue = statusQueue.then(async () => {
-            let lastError;
-            for (let attempt = 1; attempt <= STATUS_SAVE_ATTEMPTS; attempt++) {
-                try {
-                    await saveStatus(msg, ownerNumber + "@s.whatsapp.net");
-                    markStatusSeen(msg.key.id);
-                    console.log(`[STATUS-SAVER] Saved status ${msg.key.id} from ${msg.key.participantAlt || msg.key.participant || "unknown"}`);
-                    return;
-                } catch (error) {
-                    lastError = error;
-                    if (attempt < STATUS_SAVE_ATTEMPTS) await new Promise(r => setTimeout(r, 2000 * attempt));
-                }
-            }
-            seenStatusIds.delete(msg.key.id);
-            console.error(`[STATUS-SAVER] Save failed for ${msg.key.id} after ${STATUS_SAVE_ATTEMPTS} attempts:`, lastError?.message || lastError);
-        });
-    }
-});
+const ownerStatusSend = async payload => {
+    const owner = identity.getBotOwner();
+    if (!owner) throw new Error("Bot owner is not set yet.");
+    // The un-patched send avoids the typing/recording delay.
+    return originalSendMessage(owner + "@s.whatsapp.net", payload);
+};
+const statusSaver = createStatusSaver(sock, ownerStatusSend);
+sock.ev.on("messages.upsert", ({ messages }) => statusSaver.handle(messages));
 // ===== STATUS SAVER LISTENER END =====
 
         // load commands ONCE
