@@ -569,8 +569,6 @@ module.exports = {
   "owner.restart_done": "✅ *𝑵𝑬𝑿𝑶𝑹𝑨 𝒓𝒆𝒔𝒕𝒂𝒓𝒕𝒆𝒅 𝒔𝒖𝒄𝒄𝒆𝒔𝒔𝒇𝒖𝒍𝒍𝒚.*",
   "owner.restart_started": "🔄 *𝑹𝒆𝒔𝒕𝒂𝒓𝒕𝒊𝒏𝒈 𝑵𝑬𝑿𝑶𝑹𝑨...*",
   "owner.restart_unavailable": "❌ *𝑹𝒆𝒔𝒕𝒂𝒓𝒕 𝒊𝒔 𝒏𝒐𝒕 𝒂𝒗𝒂𝒊𝒍𝒂𝒃𝒍𝒆.*\n\n𝑺𝒕𝒂𝒓𝒕 𝒕𝒉𝒆 𝒃𝒐𝒕 𝒘𝒊𝒕𝒉 npm start.",
-  "owner.save_failed": "❌ *𝑻𝒉𝒊𝒔 𝒔𝒕𝒂𝒕𝒖𝒔 𝒄𝒐𝒖𝒍𝒅 𝒏𝒐𝒕 𝒃𝒆 𝒔𝒂𝒗𝒆𝒅.* 𝑰𝒕 𝒎𝒂𝒚 𝒉𝒂𝒗𝒆 𝒆𝒙𝒑𝒊𝒓𝒆𝒅.",
-  "owner.save_usage": "📌 *𝑼𝒔𝒂𝒈𝒆:*\n𝑹𝒆𝒑𝒍𝒚 𝒕𝒐 𝒂 𝒔𝒕𝒂𝒕𝒖𝒔 𝒘𝒊𝒕𝒉 .save",
   "owner.secret_success": "👑 *𝑶𝒘𝒏𝒆𝒓 𝒂𝒄𝒄𝒆𝒔𝒔 𝒄𝒐𝒏𝒇𝒊𝒓𝒎𝒆𝒅!*",
   "owner.setbio_failed": "❌ *𝑭𝒂𝒊𝒍𝒆𝒅 𝒕𝒐 𝒖𝒑𝒅𝒂𝒕𝒆 𝒕𝒉𝒆 𝑾𝒉𝒂𝒕𝒔𝑨𝒑𝒑 𝒃𝒊𝒐.*",
   "owner.setbio_success": "✅ *𝑾𝒉𝒂𝒕𝒔𝑨𝒑𝒑 𝒃𝒊𝒐 𝒖𝒑𝒅𝒂𝒕𝒆𝒅.*\n\n📝 {bio}",
