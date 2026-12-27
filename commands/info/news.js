@@ -81,8 +81,8 @@ module.exports = {
             const headlines = data.articles
                 .slice(0, 5)
                 .map((item, i) =>
-                    `${i + 1}. *${item.title || "Untitled"}*\n` +
-                    `📰 ${item.source?.name || "Unknown source"}\n` +
+                    `${i + 1}. *${item.title || t(jid, "info.news_untitled")}*\n` +
+                    `📰 ${item.source?.name || t(jid, "info.news_unknown_source")}\n` +
                     `🔗 ${item.url || ""}`
                 )
                 .join("\n\n");

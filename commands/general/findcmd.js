@@ -1,6 +1,12 @@
 const fs = require("fs");
 const path = require("path");
 const { t } = require("../../lib/lang");
+const settings = require("../../lib/settings");
+const descriptions = {
+    en: require("../../language/source/dictionary"),
+    fr: require("../../language/source/command-fr"),
+    es: require("../../language/source/command-es")
+};
 
 const COMMANDS_DIR = path.join(__dirname, "..");
 
@@ -133,8 +139,10 @@ module.exports = {
         }
 
         const resultLines = matches.map((command, index) => {
-            const description = command.description || "No description available";
-            const usage = command.usage ? `\n│  └─ Usage: ${command.usage}` : "";
+            const language = settings.get("global").language || "en";
+            const description = (descriptions[language] || descriptions.en)[command.name] ||
+                command.description || t(jid, "general.findcmd_no_description");
+            const usage = command.usage ? `\n│  └─ ${t(jid, "usage")} ${command.usage}` : "";
 
             return `${index + 1}. *.${command.name}*\n│  ├─ ${description}${usage}`;
         });

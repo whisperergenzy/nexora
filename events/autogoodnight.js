@@ -1,3 +1,4 @@
+const { t } = require("../lib/lang");
 const OpenAI = require("openai");
 const settings = require("../lib/settings");
 const { keys } = require("../lib/api");
@@ -115,7 +116,7 @@ I slept well
 
 async function generateReply(text) {
     if (!client) {
-        return "Good night. 🌙";
+        return t("event.goodnight");
     }
 
     try {
@@ -134,6 +135,7 @@ Reply to a good-night message with ONE short, friendly response.
 Use the same language as the user's message.
 English -> English.
 French -> French.
+Spanish -> Spanish.
 
 Maximum 12 words.
 Do not mention AI.
@@ -149,12 +151,12 @@ Do not explain anything.
 
         return (
             response.choices?.[0]?.message?.content?.trim() ||
-            "Good night. 🌙"
+            t("event.goodnight")
         );
 
     } catch (err) {
 
-        return "Good night. 🌙";
+        return t("event.goodnight");
     }
 }
 

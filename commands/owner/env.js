@@ -32,7 +32,7 @@ function writeEnv(env) {
 }
 
 function mask(value) {
-    if (!value) return "❌ Not set";
+    if (!value) return t("owner.env_not_set");
     const text = String(value);
     return text.length <= 8 ? "••••••••" : `${text.slice(0, 4)}••••${text.slice(-4)}`;
 }

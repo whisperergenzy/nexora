@@ -94,7 +94,7 @@ module.exports = {
             const count = warns.add(jid, normalize(target), target);
             if (count >= warnLimit) {
                 await sock.sendMessage(jid, {
-                    text: `⛔ @${sender.split("@")[0]} reached the group warning limit (${count}/${warnLimit}) and will be removed.`,
+                    text: t(jid, "admin.antigm_limit").replace("{user}", `@${sender.split("@")[0]}`).replace("{count}", `${count}/${warnLimit}`),
                     mentions: [mentionJid]
                 });
                 try {
@@ -110,7 +110,7 @@ module.exports = {
 
             record("antigm.warn", "Group Status mention detected", `${count}/${warnLimit} warnings`);
             await sock.sendMessage(jid, {
-                text: `${t(jid, "admin.antigm_warning")}\nWarnings: ${count}/${warnLimit}`,
+                text: `${t(jid, "admin.antigm_warning")}\n${t(jid, "admin.warnings_count")} ${count}/${warnLimit}`,
                 mentions: [mentionJid]
             });
         } catch (error) {

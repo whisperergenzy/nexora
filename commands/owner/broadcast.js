@@ -29,7 +29,7 @@ module.exports = {
             try {
 
                 await sock.sendMessage(groupId, {
-                    text: `📢 *Broadcast*\n\n${message}`
+                    text: `${t(groupId, "owner.broadcast_header")}\n\n${message}`
                 });
 
                 sent++;

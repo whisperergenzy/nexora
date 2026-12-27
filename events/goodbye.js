@@ -1,3 +1,4 @@
+const { t } = require("../lib/lang");
 const settings = require("../lib/settings");
 const audit = require("../lib/groupModeration");
 
@@ -26,9 +27,9 @@ module.exports = {
                     ? participant
                     : participant.id || participant.jid;
                 if (!user) continue;
-                const message = (groupSettings.goodbye_message || "👋 Goodbye {user}.")
+                const message = (groupSettings.goodbye_message || t(group, "event.goodbye_default"))
                     .replace(/{user}/g, `@${user.split("@")[0]}`)
-                    .replace(/{group}/g, metadata.subject || "the group");
+                    .replace(/{group}/g, metadata.subject || t(group, "event.the_group"));
                 await sock.sendMessage(group, { text: message, mentions: [user] });
             }
         } catch (error) {

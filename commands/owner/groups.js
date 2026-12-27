@@ -23,7 +23,7 @@ module.exports = {
             const entries = Object.entries(groups || {})
                 .map(([groupJid, metadata]) => ({
                     jid: groupJid,
-                    name: metadata.subject || "Unnamed group"
+                    name: metadata.subject || t("unnamed_group")
                 }))
                 .sort((a, b) => a.name.localeCompare(b.name));
 

@@ -81,7 +81,7 @@ module.exports = {
             });
             if (!started) {
                 return sock.sendMessage(jid, {
-                    text: "Finish or cancel the current interactive session before starting another."
+                    text: t(jid, "session_busy")
                 });
             }
             return sock.sendMessage(jid, { text: t(jid, "facebook_quality") });

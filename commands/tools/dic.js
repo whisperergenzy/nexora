@@ -48,16 +48,16 @@ module.exports = {
                     text:
 `📖 *${entry.word}*
 
-🏷️ Part of speech:
+🏷️ ${t(jid, "tools.dictionary_part")}
 ${meaning.partOfSpeech}
 
-📚 Definition:
+📚 ${t(jid, "tools.dictionary_definition")}
 ${definition.definition}
 
-💬 Example:
+💬 ${t(jid, "tools.dictionary_example")}
 ${example}
 
-🔗 Synonyms:
+🔗 ${t(jid, "tools.dictionary_synonyms")}
 ${synonyms}`
                 },
                 {

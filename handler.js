@@ -661,7 +661,7 @@ ${t(jid, "owner.afk_return_footer")}`
         const cooldownTime = command.cooldown * 1000;
         if (lastUsed && now - lastUsed < cooldownTime) {
             const remaining = Math.ceil((cooldownTime - (now - lastUsed)) / 1000);
-            await sock.sendMessage(sender, { text: `⏳ Please wait ${remaining}s before using this command again.` });
+            await sock.sendMessage(sender, { text: t(sender, "cooldown_wait").replace("{seconds}", remaining) });
             return;
         }
         cooldowns.set(key, now);
@@ -756,7 +756,7 @@ ${t(jid, "owner.afk_return_footer")}`
         await command.execute(sock, msg, args);
     } catch (error) {
         console.error("[COMMAND EXECUTION] " + (command.name || cmd) + " failed:", error.stack || error.message);
-        try { await sock.sendMessage(sender, { text: "Command failed. Please try again later." }); }
+        try { await sock.sendMessage(sender, { text: t(sender, "command_failed") }); }
         catch (replyError) { console.error("[COMMAND EXECUTION] Failure reply failed:", replyError.message); }
     }
 }

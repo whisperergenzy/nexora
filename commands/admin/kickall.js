@@ -45,7 +45,7 @@ module.exports = {
         };
         if (!session.start(jid, pendingSession)) {
             return sock.sendMessage(jid, {
-                text: "Finish or cancel the current interactive session before starting another."
+                text: t(jid, "session_busy")
             });
         }
 

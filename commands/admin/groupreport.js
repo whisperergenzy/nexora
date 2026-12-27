@@ -1,3 +1,4 @@
+const { t } = require("../../lib/lang");
 const settings = require("../../lib/settings");
 const activity = require("../../lib/activity");
 const warns = require("../../lib/warns");
@@ -12,7 +13,7 @@ module.exports = {
     execute: async (sock, msg) => {
         const group = msg.key.remoteJid;
         if (!group?.endsWith("@g.us")) {
-            return sock.sendMessage(group, { text: "This command only works in groups." });
+            return sock.sendMessage(group, { text: t(group, "group_only") });
         }
 
         try {
@@ -34,7 +35,7 @@ module.exports = {
             ].filter(Boolean).length;
 
             const top = board.slice(0, 3).map(([user, data], index) =>
-                `${index + 1}. @${user.split("@")[0]} · ${data.messages} messages`
+                `${index + 1}. @${user.split("@")[0]} · ${data.messages} ${t(group, "admin.report_messages")}`
             );
             const topMentions = board.slice(0, 3).map(([user]) => {
                 const member = participants.find(item =>
@@ -44,28 +45,28 @@ module.exports = {
             }).filter(Boolean);
 
             const lines = [
-                `GROUP REPORT · ${metadata.subject || "Unnamed group"}`,
+                `${t(group, "admin.report_title")} · ${metadata.subject || t(group, "unnamed_group")}`,
                 "",
-                `Members: ${participants.length}`,
-                `Admins: ${admins}`,
-                `Members active in the last 24h: ${active24h}`,
-                `Members with warnings: ${warningList.length}`,
-                `Enabled group protections and automations: ${enabled}`,
+                `${t(group, "admin.report_members")}: ${participants.length}`,
+                `${t(group, "admin.report_admins")}: ${admins}`,
+                `${t(group, "admin.report_active")}: ${active24h}`,
+                `${t(group, "admin.report_warned")}: ${warningList.length}`,
+                `${t(group, "admin.report_enabled")}: ${enabled}`,
                 "",
-                "MODERATION · LAST 24 HOURS",
-                `Recorded events: ${mod.total}`,
+                t(group, "admin.report_moderation"),
+                `${t(group, "admin.report_events")}: ${mod.total}`,
                 ...Object.entries(mod.byType).map(([type, count]) => `• ${type}: ${count}`),
                 "",
-                "MOST ACTIVE MEMBERS",
-                ...(top.length ? top : ["No activity recorded yet."]),
+                t(group, "admin.report_top"),
+                ...(top.length ? top : [t(group, "admin.report_no_activity")]),
                 "",
-                "Use .modlog to inspect recent events."
+                t(group, "admin.report_hint")
             ];
 
             return sock.sendMessage(group, { text: lines.join("\n"), mentions: topMentions });
         } catch (error) {
             console.error("[GROUP REPORT] Failed:", error.message);
-            return sock.sendMessage(group, { text: "Could not build the group report. Check the bot's group permissions and try again." });
+            return sock.sendMessage(group, { text: t(group, "admin.report_failed") });
         }
     }
 };

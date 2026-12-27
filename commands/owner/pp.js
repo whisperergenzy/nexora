@@ -61,7 +61,7 @@ module.exports = {
             console.error("Profile picture error:", err);
 
             await sock.sendMessage(jid, {
-                text: "❌ Failed to update profile picture."
+                text: t(jid, "owner.pp_failed")
             });
 
         }

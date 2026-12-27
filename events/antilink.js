@@ -1,3 +1,4 @@
+const { t } = require("../lib/lang");
 module.exports = {
     name: "antilink",
     trigger: "messages.upsert",
@@ -63,7 +64,7 @@ module.exports = {
                 const warnLimit = Number(groupSettings.warn_limit) || 3;
                 if (count >= warnLimit) {
                     await sock.sendMessage(jid, {
-                        text: `👢 @${normalizeId(target)} was removed after reaching the warning limit (${warnLimit}).`,
+                        text: t(jid, "admin.antilink_limit").replace("{user}", `@${normalizeId(target)}`).replace("{count}", warnLimit),
                         mentions: [target]
                     });
                     try {
@@ -78,7 +79,7 @@ module.exports = {
                 }
                 record("antilink.warn", "Link detected", `${count}/${warnLimit} warnings`);
                 await sock.sendMessage(jid, {
-                    text: `⚠️ @${normalizeId(target)} has been warned.\n\nWarnings: ${count}/${warnLimit}`,
+                    text: `${t(jid, "admin.antilink_warned").replace("{user}", `@${normalizeId(target)}`)}\n\n${t(jid, "admin.warnings_count")} ${count}/${warnLimit}`,
                     mentions: [target]
                 });
                 return;
@@ -89,7 +90,7 @@ module.exports = {
                     await sock.groupParticipantsUpdate(jid, [target], "remove");
                     record("antilink.remove", "Link detected");
                     await sock.sendMessage(jid, {
-                        text: `🚫 @${normalizeId(target)} was removed for sending links.`,
+                        text: t(jid, "admin.antilink_removed").replace("{user}", `@${normalizeId(target)}`),
                         mentions: [target]
                     });
                 } catch (error) {
@@ -101,7 +102,7 @@ module.exports = {
 
             record("antilink.delete", "Link detected");
             await sock.sendMessage(jid, {
-                text: `🚫 @${normalizeId(target)}, links are not allowed here.`,
+                text: t(jid, "admin.antilink_blocked").replace("{user}", `@${normalizeId(target)}`),
                 mentions: [target]
             });
         } catch (error) {

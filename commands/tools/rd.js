@@ -105,7 +105,7 @@ module.exports = {
             } catch (ocrCheckError) {
                 if (ocrCheckError.code === "ENOENT") {
                     return sock.sendMessage(jid, {
-                        text: "OCR is unavailable on this host: Tesseract is not installed."
+                        text: t(jid, "tools.rd_unavailable")
                     });
                 }
                 throw ocrCheckError;

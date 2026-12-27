@@ -69,7 +69,7 @@ module.exports = {
         const text =
             original.message?.conversation ||
             original.message?.extendedTextMessage?.text ||
-            "[Media message]";
+            t("event.media_message");
 
         const ownerNumber = identity.getBotOwner();
 
