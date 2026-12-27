@@ -8,7 +8,7 @@ module.exports = {
     category: "admin",
     permission: "admin",
 
-    usage: ".antilinkaction delete|kick",
+    usage: ".antilinkaction delete|warn|kick",
 
     minArgs: 1,
 
@@ -18,7 +18,7 @@ module.exports = {
 
         const action = args[0].toLowerCase();
 
-        if (!["delete", "kick"].includes(action)) {
+        if (!["delete", "warn", "kick"].includes(action)) {
 
             return sock.sendMessage(jid, {
                 text: t(jid, "admin.antilink_action_usage")

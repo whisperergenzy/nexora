@@ -11,7 +11,7 @@ module.exports = {
 
     permission: "admin",
 
-    usage: ".antilink on/off | action delete/kick",
+    usage: ".antilink on/off | action delete/warn/kick",
 
     minArgs: 1,
 
@@ -47,13 +47,13 @@ module.exports = {
         }
 
         /*
-         * .antilink action delete/kick
+         * .antilink action delete/warn/kick
          */
         if (option === "action") {
 
             const action = args[1]?.toLowerCase();
 
-            if (!["delete", "kick"].includes(action)) {
+            if (!["delete", "warn", "kick"].includes(action)) {
 
                 return await sock.sendMessage(jid, {
                     text: t(jid, "antilink_action_usage")

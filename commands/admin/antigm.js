@@ -1,14 +1,14 @@
 const { t } = require("../../lib/lang");
 const settings = require("../../lib/settings");
 
-const ACTIONS = ["delete", "kick"];
+const ACTIONS = ["warn", "delete", "kick"];
 
 module.exports = {
   name: "antigm",
   description: "Configure anti-group-mention moderation",
   category: "admin",
   permission: "admin",
-  usage: ".antigm on/off/status | action delete/kick",
+  usage: ".antigm on/off/status | action warn/delete/kick",
   minArgs: 1,
 
   execute: async (sock, msg, args) => {
@@ -51,7 +51,7 @@ module.exports = {
 
     if (option === "status") {
       const enabled = group.antigm === true;
-      const action = group.antigm_action === "kick" ? "kick" : "delete";
+      const action = group.antigm_action || "warn";
 
       return sock.sendMessage(jid, {
         text: [
@@ -63,6 +63,7 @@ module.exports = {
           "Commands:",
           ".antigm on",
           ".antigm off",
+          ".antigm action warn",
           ".antigm action delete",
           ".antigm action kick",
           ".antigm status"

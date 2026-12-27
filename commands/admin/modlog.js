@@ -4,6 +4,9 @@ const identity = require("../../lib/identity");
 
 // Reasons are stored in English; translate the known ones when showing them.
 const REASONS = {
+    "Warning limit reached": "admin.reason_warn_limit",
+    "Manual group warning": "admin.reason_manual_warning",
+    "Three warnings reached": "admin.reason_three_warnings",
     "Participant removed from group": "admin.reason_removed",
     "Participant added to group": "admin.reason_added",
     "Group Status mention detected": "admin.reason_status_mention",
