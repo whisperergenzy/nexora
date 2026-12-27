@@ -546,7 +546,6 @@ module.exports = {
   "owner.clear_title": "*🗑️ 𝑮𝑬𝑺𝑻𝑶𝑹 𝑫𝑬 𝑳𝑰𝑴𝑷𝑰𝑬𝒁𝑨*",
   "owner.cmdstats_empty": "📊 𝑨𝑼́𝑵 𝑵𝑶 𝑯𝑨𝒀 𝑼𝑺𝑶 𝑫𝑬 𝑪𝑶𝑴𝑨𝑵𝑫𝑶𝑺 𝑹𝑬𝑮𝑰𝑺𝑻𝑹𝑨𝑫𝑶.",
   "owner.cmdstats_title": "╭━━〔 📊 𝑬𝑺𝑻𝑨𝑫𝑰́𝑺𝑻𝑰𝑪𝑨𝑺 𝑫𝑬 𝑪𝑶𝑴𝑨𝑵𝑫𝑶𝑺 𝑵𝑬𝑿𝑶𝑹𝑨 〕━━╮\n│\n│ 🔢 𝑻𝒐𝒕𝒂𝒍 𝒅𝒆 𝑬𝒋𝒆𝒄𝒖𝒄𝒊𝒐𝒏𝒆𝒔 : {total}\n│ 🧩 𝑪𝒐𝒎𝒂𝒏𝒅𝒐𝒔 𝑫𝒊𝒇𝒆𝒓𝒆𝒏𝒕𝒆𝒔 𝑼𝒔𝒂𝒅𝒐𝒔 : {unique}\n│\n╭─「 🏆 𝑻𝑶𝑷 𝟏𝟎 𝑪𝑶𝑴𝑨𝑵𝑫𝑶𝑺 𝑴𝑨́𝑺 𝑼𝑺𝑨𝑫𝑶𝑺 」\n│\n{top}\n│\n╰━━━━━━━━━━━━━━━━━━━━╯",
-  "owner.command_disabled": "⛔ *𝑪𝒐𝒎𝒂𝒏𝒅𝒐 𝒅𝒆𝒔𝒂𝒄𝒕𝒊𝒗𝒂𝒅𝒐.*\n\n.{command} 𝒆𝒔𝒕𝒂́ 𝒅𝒆𝒔𝒂𝒄𝒕𝒊𝒗𝒂𝒅𝒐 𝒂𝒄𝒕𝒖𝒂𝒍𝒎𝒆𝒏𝒕𝒆.\n\n𝑼𝒔𝒂:\n.enable {command}",
   "owner.current": "𝑨𝒄𝒕𝒖𝒂𝒍",
   "owner.delsudo_success": "✅ *𝑺𝒖𝒅𝒐 𝒆𝒍𝒊𝒎𝒊𝒏𝒂𝒅𝒐.*",
   "owner.delsudo_usage": "❌ *𝑹𝒆𝒔𝒑𝒐𝒏𝒅𝒆 𝒐 𝒎𝒆𝒏𝒄𝒊𝒐𝒏𝒂 𝒂 𝒖𝒏 𝒖𝒔𝒖𝒂𝒓𝒊𝒐 𝒑𝒂𝒓𝒂 𝒒𝒖𝒊𝒕𝒂𝒓 𝒔𝒖𝒅𝒐.*",

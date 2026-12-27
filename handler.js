@@ -728,13 +728,8 @@ ${t(jid, "owner.afk_return_footer")}`
         }
     }
 
-    // Checked after permissions so unauthorized users learn nothing.
-    if (commandToggle.isDisabled(command.name || cmd)) {
-        return sock.sendMessage(jid, {
-            text: t(jid, "owner.command_disabled")
-                .replaceAll("{command}", String(command.name || cmd).toLowerCase())
-        });
-    }
+    // Disabled commands are ignored without a reply.
+    if (commandToggle.isDisabled(command.name || cmd)) return;
 
     if (command.usage && command.minArgs) {
         if (args.length < command.minArgs) {

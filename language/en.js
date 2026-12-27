@@ -546,7 +546,6 @@ module.exports = {
   "owner.clear_title": "*🗑️ 𝑪𝑳𝑬𝑨𝑹 𝑴𝑨𝑵𝑨𝑮𝑬𝑹*",
   "owner.cmdstats_empty": "📊 𝑵𝑶 𝑪𝑶𝑴𝑴𝑨𝑵𝑫 𝑼𝑺𝑨𝑮𝑬 𝑹𝑬𝑪𝑶𝑹𝑫𝑬𝑫 𝒀𝑬𝑻.",
   "owner.cmdstats_title": "╭━━〔 📊 𝑵𝑬𝑿𝑶𝑹𝑨 𝑪𝑶𝑴𝑴𝑨𝑵𝑫 𝑺𝑻𝑨𝑻𝑰𝑺𝑻𝑰𝑪𝑺 〕━━╮\n│\n│ 🔢 𝑻𝑶𝑻𝑨𝑳 𝑬𝑿𝑬𝑪𝑼𝑻𝑰𝑶𝑵𝑺 : {total}\n│ 🧩 𝑫𝑰𝑭𝑭𝑬𝑹𝑬𝑵𝑻 𝑪𝑶𝑴𝑴𝑨𝑵𝑫𝑺 𝑼𝑺𝑬𝑫 : {unique}\n│\n╭─「 🏆 𝑻𝑶𝑷 10 𝑴𝑶𝑺𝑻-𝑼𝑺𝑬𝑫 𝑪𝑶𝑴𝑴𝑨𝑵𝑫𝑺 」\n│\n{top}\n│\n╰━━━━━━━━━━━━━━━━━━━━╯",
-  "owner.command_disabled": "⛔ *𝑪𝒐𝒎𝒎𝒂𝒏𝒅 𝒅𝒊𝒔𝒂𝒃𝒍𝒆𝒅.*\n\n.{command} 𝒊𝒔 𝒄𝒖𝒓𝒓𝒆𝒏𝒕𝒍𝒚 𝒕𝒖𝒓𝒏𝒆𝒅 𝒐𝒇𝒇.\n\n𝑼𝒔𝒆:\n.enable {command}",
   "owner.current": "𝑪𝒖𝒓𝒓𝒆𝒏𝒕",
   "owner.delsudo_success": "✅ *𝑺𝒖𝒅𝒐 𝒓𝒆𝒎𝒐𝒗𝒆𝒅.*",
   "owner.delsudo_usage": "❌ *𝑹𝒆𝒑𝒍𝒚 𝒕𝒐 𝒐𝒓 𝒎𝒆𝒏𝒕𝒊𝒐𝒏 𝒂 𝒖𝒔𝒆𝒓 𝒕𝒐 𝒓𝒆𝒎𝒐𝒗𝒆 𝒔𝒖𝒅𝒐.*",
