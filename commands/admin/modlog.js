@@ -12,7 +12,8 @@ const REASONS = {
     "Group Status mention detected": "admin.reason_status_mention",
     "Link detected": "admin.reason_link",
     "Five text messages within five seconds": "admin.reason_spam",
-    "Message sent before slow-mode cooldown elapsed": "admin.reason_slowmode"
+    "Message sent before slow-mode cooldown elapsed": "admin.reason_slowmode",
+    "Message from a muted member": "admin.reason_muted"
 };
 
 module.exports = {

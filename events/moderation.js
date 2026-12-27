@@ -3,6 +3,7 @@ const { t } = require("../lib/lang");
 const identity = require("../lib/identity");
 const audit = require("../lib/groupModeration");
 const slowmode = require("../lib/slowmode");
+const mute = require("../lib/mute");
 
 module.exports = {
     name: "moderation",
@@ -29,9 +30,15 @@ module.exports = {
         const sender = identity.getSender(msg);
         if (!sender) return;
 
+        // Reactions and delete notices are not chat messages.
+        const muted = !msg.message.reactionMessage && !msg.message.protocolMessage &&
+            !identity.isCreator(msg) && !identity.isBotOwner(msg) && !identity.isSudo(msg) &&
+            [sender, msg.key.participant, msg.key.participantAlt]
+                .filter(Boolean).some(id => mute.isMuted(jid, identity.normalize(id)));
+
         let member;
         let metadata;
-        if ((Number(groupSettings.slowmode) > 0) || locked) {
+        if ((Number(groupSettings.slowmode) > 0) || locked || muted) {
             try {
                 metadata = await sock.groupMetadata(jid);
                 member = (metadata.participants || []).find(participant =>
@@ -43,6 +50,22 @@ module.exports = {
             }
         }
         if (member?.admin) return;
+
+        // Muted members' messages are removed without a notice for each one.
+        if (muted && slowmode.botIsAdmin(sock, metadata)) {
+            await sock.sendMessage(jid, { delete: msg.key });
+            try {
+                audit.record(jid, {
+                    type: "mute.delete",
+                    actor: sender,
+                    target: msg.key.participant || sender,
+                    reason: "Message from a muted member"
+                });
+            } catch (error) {
+                console.error("[MODERATION] Audit write failed:", error.message);
+            }
+            return;
+        }
 
         const delay = Math.max(0, Number(groupSettings.slowmode) || 0);
         // Without admin rights the bot cannot delete, so it stays quiet.

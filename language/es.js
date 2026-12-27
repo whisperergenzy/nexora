@@ -110,6 +110,7 @@ module.exports = {
   "admin.reason_added": "𝑷𝒂𝒓𝒕𝒊𝒄𝒊𝒑𝒂𝒏𝒕𝒆 𝒂𝒏̃𝒂𝒅𝒊𝒅𝒐 𝒂𝒍 𝒈𝒓𝒖𝒑𝒐",
   "admin.reason_link": "𝑬𝒏𝒍𝒂𝒄𝒆 𝒅𝒆𝒕𝒆𝒄𝒕𝒂𝒅𝒐",
   "admin.reason_manual_warning": "𝑨𝒅𝒗𝒆𝒓𝒕𝒆𝒏𝒄𝒊𝒂 𝒎𝒂𝒏𝒖𝒂𝒍",
+  "admin.reason_muted": "𝑴𝒆𝒏𝒔𝒂𝒋𝒆 𝒅𝒆 𝒖𝒏 𝒎𝒊𝒆𝒎𝒃𝒓𝒐 𝒔𝒊𝒍𝒆𝒏𝒄𝒊𝒂𝒅𝒐",
   "admin.reason_removed": "𝑷𝒂𝒓𝒕𝒊𝒄𝒊𝒑𝒂𝒏𝒕𝒆 𝒆𝒍𝒊𝒎𝒊𝒏𝒂𝒅𝒐 𝒅𝒆𝒍 𝒈𝒓𝒖𝒑𝒐",
   "admin.reason_slowmode": "𝑴𝒆𝒏𝒔𝒂𝒋𝒆 𝒆𝒏𝒗𝒊𝒂𝒅𝒐 𝒂𝒏𝒕𝒆𝒔 𝒅𝒆 𝒕𝒆𝒓𝒎𝒊𝒏𝒂𝒓 𝒆𝒍 𝒎𝒐𝒅𝒐 𝒍𝒆𝒏𝒕𝒐",
   "admin.reason_spam": "𝑪𝒊𝒏𝒄𝒐 𝒎𝒆𝒏𝒔𝒂𝒋𝒆𝒔 𝒆𝒏 𝒄𝒊𝒏𝒄𝒐 𝒔𝒆𝒈𝒖𝒏𝒅𝒐𝒔",
