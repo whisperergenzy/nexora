@@ -187,6 +187,7 @@ module.exports = {
   "admin.unmute_not_muted": "𝒊𝒔 *𝒏𝒐𝒕 𝒎𝒖𝒕𝒆𝒅.*",
   "admin.unmute_success": "𝒉𝒂𝒔 𝒃𝒆𝒆𝒏 *𝒖𝒏𝒎𝒖𝒕𝒆𝒅.*",
   "admin.unmute_usage": "❌ *𝑴𝒆𝒏𝒕𝒊𝒐𝒏 𝒂 𝒖𝒔𝒆𝒓 𝒕𝒐 𝒖𝒏𝒎𝒖𝒕𝒆.*\n𝑬𝒙𝒂𝒎𝒑𝒍𝒆: .unmute @user",
+  "admin.warn_auto_muted": "𝒉𝒂𝒔 𝒃𝒆𝒆𝒏 *𝒂𝒖𝒕𝒐𝒎𝒂𝒕𝒊𝒄𝒂𝒍𝒍𝒚 𝒎𝒖𝒕𝒆𝒅 𝒇𝒐𝒓 30 𝒎𝒊𝒏𝒖𝒕𝒆𝒔.*\n\n𝑻𝒊𝒎𝒆 𝒕𝒐 𝒄𝒐𝒐𝒍 𝒐𝒇𝒇.",
   "admin.warn_final": "🚨 *𝑭𝑰𝑵𝑨𝑳 𝑾𝑨𝑹𝑵𝑰𝑵𝑮 𝑭𝑶𝑹*",
   "admin.warn_issued": "⚠️ *𝑾𝑨𝑹𝑵𝑰𝑵𝑮 𝑰𝑺𝑺𝑼𝑬𝑫*",
   "admin.warn_kick": "𝒉𝒂𝒔 𝒓𝒆𝒂𝒄𝒉𝒆𝒅 𝒕𝒉𝒆 𝒎𝒂𝒙𝒊𝒎𝒖𝒎 𝒘𝒂𝒓𝒏𝒊𝒏𝒈𝒔.\n\n𝑵𝑬𝑿𝑶𝑹𝑨 𝒓𝒆𝒎𝒐𝒗𝒆𝒅 𝒕𝒉𝒆𝒎 𝒇𝒓𝒐𝒎 𝒕𝒉𝒆 𝒈𝒓𝒐𝒖𝒑.",
