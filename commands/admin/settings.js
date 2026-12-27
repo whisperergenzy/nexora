@@ -1,5 +1,6 @@
 const settings = require("../../lib/settings");
 const { t } = require("../../lib/lang");
+const slowmodeLib = require("../../lib/slowmode");
 
 module.exports = {
 
@@ -34,7 +35,7 @@ const antiLinkDisplay = group.antilink
     : off;
         const slowmode =
             Number(group.slowmode) > 0
-                ? `${group.slowmode}s`
+                ? slowmodeLib.format(Number(group.slowmode))
                 : off;
 
         const prefix = global.prefix || ".";

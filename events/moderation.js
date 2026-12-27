@@ -2,6 +2,7 @@ const settings = require("../lib/settings");
 const { t } = require("../lib/lang");
 const identity = require("../lib/identity");
 const audit = require("../lib/groupModeration");
+const slowmode = require("../lib/slowmode");
 
 module.exports = {
     name: "moderation",
@@ -12,7 +13,6 @@ module.exports = {
         if (!jid?.endsWith("@g.us")) return;
 
         const groupSettings = settings.get(jid);
-        global.slowmode = global.slowmode || {};
 
         const lockedTypes = {
             sticker: msg.message.stickerMessage,
@@ -30,9 +30,10 @@ module.exports = {
         if (!sender) return;
 
         let member;
+        let metadata;
         if ((Number(groupSettings.slowmode) > 0) || locked) {
             try {
-                const metadata = await sock.groupMetadata(jid);
+                metadata = await sock.groupMetadata(jid);
                 member = (metadata.participants || []).find(participant =>
                     identity.normalize(participant.id || participant.jid || "") === sender
                 );
@@ -44,12 +45,10 @@ module.exports = {
         if (member?.admin) return;
 
         const delay = Math.max(0, Number(groupSettings.slowmode) || 0);
-        if (delay > 0) {
-            const now = Date.now();
-            const key = jid + ":" + sender;
-            const last = global.slowmode[key] || 0;
-            if (now - last < delay * 1000) {
-                const remaining = Math.ceil((delay * 1000 - (now - last)) / 1000);
+        // Without admin rights the bot cannot delete, so it stays quiet.
+        if (delay > 0 && slowmode.botIsAdmin(sock, metadata)) {
+            const { allowed, notify, remaining } = slowmode.check(jid, sender, delay);
+            if (!allowed) {
                 await sock.sendMessage(jid, { delete: msg.key });
                 try {
                     audit.record(jid, {
@@ -63,16 +62,17 @@ module.exports = {
                     console.error("[MODERATION] Audit write failed:", error.message);
                 }
 
+                if (!notify) return;
+
                 const mentionJid = msg.key.participant || sender;
                 const contact = sock.contacts?.[mentionJid] || {};
                 const name = contact.name || contact.notify || contact.verifiedName ||
                     mentionJid.split("@")[0];
                 return sock.sendMessage(jid, {
-                    text: `🐢 ${t(jid, "admin.slowmode_trigger_prefix")} @${name}!\n\n😂 ${t(jid, "admin.slowmode_trigger_msg1")} ${delay}s.\n${t(jid, "admin.slowmode_trigger_msg2")} ${remaining}s.`,
+                    text: `🐢 ${t(jid, "admin.slowmode_trigger_prefix")} @${name}!\n\n😂 ${t(jid, "admin.slowmode_trigger_msg1")} ${slowmode.format(delay)}.\n${t(jid, "admin.slowmode_trigger_msg2")} ${slowmode.format(remaining)}.`,
                     mentions: [mentionJid]
                 });
             }
-            global.slowmode[key] = now;
         }
 
         if (!locked) return;
