@@ -1,6 +1,5 @@
 const warns = require("../../lib/warns");
-const identity = require("../../lib/identity");
-const settings = require("../../lib/settings");
+const warnings = require("../../lib/warning-system");
 const { t } = require("../../lib/lang");
 
 module.exports = {
@@ -21,8 +20,9 @@ module.exports = {
             return sock.sendMessage(jid, { text: t(jid, "admin.warnings_usage") });
         }
 
-        const count = warns.get(jid, identity.normalize(target));
-        const limit = Math.max(1, Number(settings.get(jid).warn_limit) || 3);
+        const { ids } = await warnings.findMember(sock, jid, target);
+        const count = warns.get(jid, ids);
+        const limit = warnings.limitFor(jid);
         return sock.sendMessage(jid, {
             text: `${t(jid, "admin.warnings_title")}\n\n${t(jid, "admin.warnings_user")} @${target.split("@")[0]}\n${t(jid, "admin.warnings_count")} ${count}/${limit}`,
             mentions: [target]

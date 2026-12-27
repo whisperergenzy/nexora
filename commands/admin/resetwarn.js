@@ -1,5 +1,5 @@
 const warns = require("../../lib/warns");
-const identity = require("../../lib/identity");
+const warnings = require("../../lib/warning-system");
 const { t } = require("../../lib/lang");
 module.exports = {
 
@@ -37,12 +37,13 @@ module.exports = {
             });
         }
 
-const user = identity.normalize(target);
+        const { ids } = await warnings.findMember(sock, jid, target);
+        warns.reset(jid, ids);
 
-warns.reset(jid, user);
         await sock.sendMessage(jid, {
             text: t(jid, "admin.resetwarn_result")
-    .replace("{user}", "@" + target.split("@")[0]),
+    .replace("{user}", "@" + target.split("@")[0])
+                .replace("{limit}", warnings.limitFor(jid)),
             mentions: [target]
         });
 

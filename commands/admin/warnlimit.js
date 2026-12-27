@@ -1,5 +1,6 @@
 const { t } = require("../../lib/lang");
 const settings = require("../../lib/settings");
+const warns = require("../../lib/warns");
 
 module.exports = {
 
@@ -48,11 +49,16 @@ module.exports = {
             limit
         );
 
-        await sock.sendMessage(jid, {
-            text:
-                t(jid, "admin.warnlimit_set")
-                    .replaceAll("{limit}", limit)
-        });
+        // Nobody is removed here; these members go at their next warning.
+        const over = warns.list(jid).filter(member => member.jid && member.warns >= limit);
+        let text = t(jid, "admin.warnlimit_set").replaceAll("{limit}", limit);
+        if (over.length) {
+            text += `\n\n${t(jid, "admin.warnlimit_over")}\n` + over
+                .map(member => `• @${member.jid.split("@")[0]} - ${member.warns}/${limit}`)
+                .join("\n");
+        }
+
+        await sock.sendMessage(jid, { text, mentions: over.map(member => member.jid) });
 
     }
 

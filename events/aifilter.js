@@ -2,6 +2,8 @@ const OpenAI = require("openai");
 const settings = require("../lib/settings");
 const { keys } = require("../lib/api");
 const { t } = require("../lib/lang");
+const warns = require("../lib/warns");
+const warnings = require("../lib/warning-system");
 
 const client = keys.groq
     ? new OpenAI({
@@ -11,8 +13,6 @@ const client = keys.groq
     : null;
 
 const MODEL = "openai/gpt-oss-120b";
-
-const warns = {};
 
 function getText(msg) {
 
@@ -228,18 +228,8 @@ module.exports = {
         const tag =
             `@${senderJid.split("@")[0]}`;
 
-        if (!warns[jid]) {
-            warns[jid] = {};
-        }
-
-        if (!warns[jid][senderJid]) {
-            warns[jid][senderJid] = 0;
-        }
-
-        warns[jid][senderJid] += 1;
-
-        const count =
-            warns[jid][senderJid];
+        const result = await warnings.issue(sock, jid, senderJid, { messageId: msg.key.id });
+        if (!result) return;
 
         const reasonText =
             t(
@@ -253,7 +243,7 @@ module.exports = {
                 delete: msg.key
             });
 
-            if (count < 3) {
+            if (!result.reached) {
 
                 await sock.sendMessage(jid, {
 
@@ -261,10 +251,10 @@ module.exports = {
                         `${reasonText}\n\n` +
                         `${tag} ${t(jid, "tools.aifilter_deleted")}\n` +
                         `*${t(jid, "tools.aifilter_reason_label")}:* ${category}\n` +
-                        `*${t(jid, "tools.aifilter_warning")}:* ${count}/3\n\n` +
+                        `${warnings.summary(jid, result)}\n\n` +
                         `_${t(jid, "tools.aifilter_keep_respectful")}_`,
 
-                    mentions: [senderJid]
+                    mentions: [...new Set([senderJid, result.jid])]
                 });
 
             } else {
@@ -288,6 +278,8 @@ module.exports = {
                             "remove"
                         );
 
+                    warns.reset(jid, result.ids);
+
                     console.log(
                         `[AIFILTER] KICK RES:`,
                         JSON.stringify(res),
@@ -309,8 +301,6 @@ module.exports = {
                         mentions: [senderJid]
                     });
                 }
-
-                warns[jid][senderJid] = 0;
             }
 
         } catch (e) {

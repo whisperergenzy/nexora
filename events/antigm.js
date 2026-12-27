@@ -3,6 +3,7 @@ const { t } = require("../lib/lang");
 const identity = require("../lib/identity");
 const audit = require("../lib/groupModeration");
 const warns = require("../lib/warns");
+const warnings = require("../lib/warning-system");
 
 const recent = new Map();
 const COOLDOWN_MS = 10000;
@@ -90,8 +91,9 @@ module.exports = {
                 return;
             }
 
-            const warnLimit = Math.max(1, Number(config.warn_limit) || 3);
-            const count = warns.add(jid, normalize(target), target);
+            const result = await warnings.issue(sock, jid, target, { metadata, messageId: msg.key.id });
+            if (!result) return;
+            const { count, limit: warnLimit } = result;
             if (count >= warnLimit) {
                 await sock.sendMessage(jid, {
                     text: t(jid, "admin.antigm_limit").replace("{user}", `@${sender.split("@")[0]}`).replace("{count}", `${count}/${warnLimit}`),
@@ -100,7 +102,7 @@ module.exports = {
                 try {
                     await sock.groupParticipantsUpdate(jid, [target], "remove");
                     record("antigm.warning_remove", "Warning limit reached", `${count}/${warnLimit}`);
-                    warns.reset(jid, normalize(target));
+                    warns.reset(jid, result.ids);
                 } catch (error) {
                     record("antigm.warning_remove_failed", "Warning limit reached", error.message);
                     throw error;
@@ -110,7 +112,7 @@ module.exports = {
 
             record("antigm.warn", "Group Status mention detected", `${count}/${warnLimit} warnings`);
             await sock.sendMessage(jid, {
-                text: `${t(jid, "admin.antigm_warning")}\n${t(jid, "admin.warnings_count")} ${count}/${warnLimit}`,
+                text: `${t(jid, "admin.antigm_warning").replace("{{number}}", sender.split("@")[0])}\n${warnings.summary(jid, result)}`,
                 mentions: [mentionJid]
             });
         } catch (error) {

@@ -60,8 +60,10 @@ module.exports = {
 
             if (action === "warn") {
                 const warns = require("../lib/warns");
-                const count = warns.add(jid, identity.normalize(target), target);
-                const warnLimit = Number(groupSettings.warn_limit) || 3;
+                const warnings = require("../lib/warning-system");
+                const result = await warnings.issue(sock, jid, target, { metadata, messageId: msg.key.id });
+                if (!result) return;
+                const { count, limit: warnLimit } = result;
                 if (count >= warnLimit) {
                     await sock.sendMessage(jid, {
                         text: t(jid, "admin.antilink_limit").replace("{user}", `@${normalizeId(target)}`).replace("{count}", warnLimit),
@@ -70,7 +72,7 @@ module.exports = {
                     try {
                         await sock.groupParticipantsUpdate(jid, [target], "remove");
                         record("antilink.remove", "Warning limit reached", `${count}/${warnLimit} warnings`);
-                        warns.reset(jid, identity.normalize(target));
+                        warns.reset(jid, result.ids);
                     } catch (error) {
                         record("antilink.remove_failed", "Warning limit reached", error.message);
                         console.error("[ANTILINK] Warning-limit removal failed:", error.message);
@@ -79,7 +81,7 @@ module.exports = {
                 }
                 record("antilink.warn", "Link detected", `${count}/${warnLimit} warnings`);
                 await sock.sendMessage(jid, {
-                    text: `${t(jid, "admin.antilink_warned").replace("{user}", `@${normalizeId(target)}`)}\n\n${t(jid, "admin.warnings_count")} ${count}/${warnLimit}`,
+                    text: `${t(jid, "admin.antilink_warned").replace("{user}", `@${normalizeId(target)}`)}\n\n${warnings.summary(jid, result)}`,
                     mentions: [target]
                 });
                 return;
