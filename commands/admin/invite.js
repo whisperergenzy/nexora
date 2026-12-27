@@ -2,7 +2,7 @@ const { t } = require("../../lib/lang");
 
 module.exports = {
 
-    name: "invitelink",
+    name: "invite",
 
     description: "Get the group's invite link",
 

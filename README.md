@@ -45,7 +45,7 @@ Recent additions include private-chat greeting automation, an AI receptionist mo
 | Area | What it provides |
 | --- | --- |
 | Command system | Dynamically loaded commands, aliases, categories, and permission checks |
-| Group tools | Moderation utilities, anti-link and anti-spam controls, warnings, and mute tools |
+| Group tools | Moderation utilities, anti-link and anti-spam controls, and mute tools |
 | Owner controls | Owner and sudo permissions, settings, and bot-management commands |
 | User utilities | AFK, activity, status, read, and presence-related helpers |
 | Media tools | Media downloads and image, sticker, and Lottie processing |

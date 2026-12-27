@@ -13,7 +13,8 @@ module.exports = {
         const groupSettings = settingsLib.get(jid);
         if (!groupSettings.antilink) return;
 
-        const action = groupSettings.antilink_action || "delete";
+        // Anything but "kick" (including the retired "warn") only deletes.
+        const action = groupSettings.antilink_action === "kick" ? "kick" : "delete";
         try {
             const metadata = await sock.groupMetadata(jid);
             const botId = sock.user?.id?.split(":")[0];
@@ -57,33 +58,6 @@ module.exports = {
                 try { audit.record(jid, { type, actor: sender, target, reason, details }); }
                 catch (error) { console.error("[ANTILINK] Audit write failed:", error.message); }
             };
-
-            if (action === "warn") {
-                const warns = require("../lib/warns");
-                const count = warns.add(jid, identity.normalize(target), target);
-                const warnLimit = Number(groupSettings.warn_limit) || 3;
-                if (count >= warnLimit) {
-                    await sock.sendMessage(jid, {
-                        text: t(jid, "admin.antilink_limit").replace("{user}", `@${normalizeId(target)}`).replace("{count}", warnLimit),
-                        mentions: [target]
-                    });
-                    try {
-                        await sock.groupParticipantsUpdate(jid, [target], "remove");
-                        record("antilink.remove", "Warning limit reached", `${count}/${warnLimit} warnings`);
-                        warns.reset(jid, identity.normalize(target));
-                    } catch (error) {
-                        record("antilink.remove_failed", "Warning limit reached", error.message);
-                        console.error("[ANTILINK] Warning-limit removal failed:", error.message);
-                    }
-                    return;
-                }
-                record("antilink.warn", "Link detected", `${count}/${warnLimit} warnings`);
-                await sock.sendMessage(jid, {
-                    text: `${t(jid, "admin.antilink_warned").replace("{user}", `@${normalizeId(target)}`)}\n\n${t(jid, "admin.warnings_count")} ${count}/${warnLimit}`,
-                    mentions: [target]
-                });
-                return;
-            }
 
             if (action === "kick") {
                 try {

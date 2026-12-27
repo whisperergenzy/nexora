@@ -30,7 +30,7 @@ module.exports = {
         const status = value => value ? on : off;
 
 const antiLinkDisplay = group.antilink
-    ? `ON (${(group.antilink_action || "delete").toUpperCase()})`
+    ? `ON (${(group.antilink_action === "kick" ? "kick" : "delete").toUpperCase()})`
     : off;
         const slowmode =
             Number(group.slowmode) > 0
@@ -66,7 +66,7 @@ const antiLinkDisplay = group.antilink
 🔒 ${t(jid, "admin.settings_adminonly_label")} : ${status(group.adminonly)}
 🔗 ${t(jid, "admin.settings_antilink_label")} : ${antiLinkDisplay}
 🛡️ ${t(jid, "admin.settings_antigm_label")} : ${status(group.antigm)}
-⚙️ ${t(jid, "admin.settings_antigm_action_label")} : ${(group.antigm_action || "warn").toUpperCase()}
+⚙️ ${t(jid, "admin.settings_antigm_action_label")} : ${(group.antigm_action === "kick" ? "kick" : "delete").toUpperCase()}
 🖼️ ${t(jid, "admin.settings_imagelock_label")} : ${status(group.lock_image)}
 🤖 ${t(jid, "admin.settings_aifilter_label")} : ${status(group.aifilter)}
 

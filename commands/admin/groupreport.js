@@ -1,7 +1,6 @@
 const { t } = require("../../lib/lang");
 const settings = require("../../lib/settings");
 const activity = require("../../lib/activity");
-const warns = require("../../lib/warns");
 const moderation = require("../../lib/groupModeration");
 const identity = require("../../lib/identity");
 
@@ -24,7 +23,6 @@ module.exports = {
             const active24h = Object.values(activity.getGroup(group)).filter(item =>
                 item && Number(item.last) >= Date.now() - 24 * 60 * 60 * 1000
             ).length;
-            const warningList = warns.list(group).filter(item => Number(item.warns) > 0);
             const mod = moderation.summary(group, Date.now() - 24 * 60 * 60 * 1000);
             const config = settings.get(group);
             const enabled = [
@@ -50,7 +48,6 @@ module.exports = {
                 `${t(group, "admin.report_members")}: ${participants.length}`,
                 `${t(group, "admin.report_admins")}: ${admins}`,
                 `${t(group, "admin.report_active")}: ${active24h}`,
-                `${t(group, "admin.report_warned")}: ${warningList.length}`,
                 `${t(group, "admin.report_enabled")}: ${enabled}`,
                 "",
                 t(group, "admin.report_moderation"),
