@@ -1,5 +1,5 @@
 const warns = require("../../lib/warns");
-const settings = require("../../lib/settings");
+const { LIMIT } = require("../../lib/warning-system");
 const { t } = require("../../lib/lang");
 
 module.exports = {
@@ -13,14 +13,13 @@ module.exports = {
             return sock.sendMessage(jid, { text: t(jid, "admin.only_groups") });
         }
 
-        const limit = Math.max(1, Number(settings.get(jid).warn_limit) || 3);
         const list = warns.list(jid).filter(member => Number(member.warns) > 0);
         if (!list.length) {
             return sock.sendMessage(jid, { text: t(jid, "admin.warnlist_empty") });
         }
 
         const lines = list.map(member =>
-            `• @${String(member.jid || member.user).split("@")[0]} - ${member.warns}/${limit}`
+            `• @${String(member.jid || member.user).split("@")[0]} - ${member.warns}/${LIMIT}`
         );
         return sock.sendMessage(jid, {
             text: `${t(jid, "admin.warnlist_title")}\n\n${lines.join("\n")}`,

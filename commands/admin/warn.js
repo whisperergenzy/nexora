@@ -47,11 +47,6 @@ module.exports = {
         try { audit.record(jid, { type: "warning.issued", actor, target: mention, reason: "Manual group warning", details: `${count}/${warnLimit}` }); }
         catch (error) { console.error("[WARN] Audit write failed:", error.message); }
 
-        if (result.muted) {
-            try { audit.record(jid, { type: "warning.auto_mute", actor, target: mention, reason: "Three warnings reached", details: "30 minutes" }); }
-            catch (error) { console.error("[WARN] Audit write failed:", error.message); }
-        }
-
         await sock.sendMessage(jid, {
             text: `${t(jid, "admin.warn_issued")}\n\n${t(jid, "admin.warnings_user")} @${target.split("@")[0]}\n${warnings.summary(jid, result)}`,
             mentions: [...new Set([mention, result.jid])]

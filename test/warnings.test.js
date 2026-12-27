@@ -2,7 +2,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const settings = require("../lib/settings");
 
 const file = path.join(__dirname, "../database/warns.json");
 const group = "warn-test@g.us";
@@ -12,7 +11,6 @@ test("every source adds to one warning count", async t => {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, "{}");
     t.after(() => original ? fs.writeFileSync(file, original) : fs.rmSync(file));
-    t.mock.method(settings, "get", () => ({ warn_limit: 3 }));
 
     const warnings = require("../lib/warning-system");
     const sock = {

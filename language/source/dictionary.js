@@ -138,7 +138,6 @@ module.exports = {
   "version": "Show Baileys version",
   "vv": "Reply to a view-once photo or video to get it back (.vv on keeps copies for 24h)",
   "warn": "Warn a group member",
-  "warnlimit": "Set the maximum warnings before a member is removed",
   "warnlist": "Show all warned users",
   "weather": "Show current weather",
   "welcome": "Enable or disable welcome messages",

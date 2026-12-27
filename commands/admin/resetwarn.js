@@ -43,7 +43,7 @@ module.exports = {
         await sock.sendMessage(jid, {
             text: t(jid, "admin.resetwarn_result")
     .replace("{user}", "@" + target.split("@")[0])
-                .replace("{limit}", warnings.limitFor(jid)),
+                .replace("{limit}", warnings.LIMIT),
             mentions: [target]
         });
 
