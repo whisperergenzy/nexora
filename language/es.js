@@ -197,8 +197,6 @@ module.exports = {
   "admin.warn_last_chance": "🚨 *𝑼𝒏𝒂 𝒂𝒅𝒗𝒆𝒓𝒕𝒆𝒏𝒄𝒊𝒂 𝒎𝒂𝒔 𝒚 𝑵𝑬𝑿𝑶𝑹𝑨 𝒕𝒆 𝒆𝒍𝒊𝒎𝒊𝒏𝒂𝒓𝒂.*",
   "admin.warn_usage": "❌ *𝑹𝒆𝒔𝒑𝒐𝒏𝒅𝒆 𝒐 𝒎𝒆𝒏𝒄𝒊𝒐𝒏𝒂 𝒂 𝒖𝒏 𝒖𝒔𝒖𝒂𝒓𝒊𝒐 𝒑𝒂𝒓𝒂 𝒂𝒅𝒗𝒆𝒓𝒕𝒊𝒓.*\n\n𝑬𝒋𝒆𝒎𝒑𝒍𝒐:\n.warn @user",
   "admin.warnings_count": "*𝑨𝒅𝒗𝒆𝒓𝒕𝒆𝒏𝒄𝒊𝒂𝒔:*",
-  "admin.warnings_title": "📋 *𝑬𝒔𝒕𝒂𝒅𝒐 𝒅𝒆 𝑨𝒅𝒗𝒆𝒓𝒕𝒆𝒏𝒄𝒊𝒂𝒔*",
-  "admin.warnings_usage": "❌ *𝑹𝒆𝒔𝒑𝒐𝒏𝒅𝒆 𝒐 𝒎𝒆𝒏𝒄𝒊𝒐𝒏𝒂 𝒂 𝒖𝒏 𝒖𝒔𝒖𝒂𝒓𝒊𝒐 𝒑𝒂𝒓𝒂 𝒗𝒆𝒓 𝒂𝒅𝒗𝒆𝒓𝒕𝒆𝒏𝒄𝒊𝒂𝒔.*\n\n𝑬𝒋𝒆𝒎𝒑𝒍𝒐:\n.warnings @user",
   "admin.warnings_user": "*𝑼𝒔𝒖𝒂𝒓𝒊𝒐:*",
   "admin.warnlimit_over": "⚠️ 𝒀𝒂 𝒆𝒏 𝒆𝒍 𝒍𝒊́𝒎𝒊𝒕𝒆 𝒐 𝒑𝒐𝒓 𝒆𝒏𝒄𝒊𝒎𝒂 (𝒔𝒆 𝒆𝒍𝒊𝒎𝒊𝒏𝒂𝒓𝒂́𝒏 𝒆𝒏 𝒍𝒂 𝒑𝒓𝒐́𝒙𝒊𝒎𝒂 𝒂𝒅𝒗𝒆𝒓𝒕𝒆𝒏𝒄𝒊𝒂):",
   "admin.warnlimit_set": "✅ 𝑳𝒊𝒎𝒊𝒕𝒆 𝒅𝒆 𝒂𝒅𝒗𝒆𝒓𝒕𝒆𝒏𝒄𝒊𝒂𝒔 𝒆𝒔𝒕𝒂𝒃𝒍𝒆𝒄𝒊𝒅𝒐 𝒆𝒏 {limit}. 𝑴𝒊𝒆𝒎𝒃𝒓𝒐 𝒆𝒍𝒊𝒎𝒊𝒏𝒂𝒅𝒐 𝒅𝒆𝒔𝒑𝒖𝒆𝒔 𝒅𝒆 {limit} 𝒂𝒅𝒗𝒆𝒓𝒕𝒆𝒏𝒄𝒊𝒂𝒔.",

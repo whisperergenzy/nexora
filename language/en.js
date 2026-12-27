@@ -197,8 +197,6 @@ module.exports = {
   "admin.warn_last_chance": "🚨 *𝑶𝒏𝒆 𝒎𝒐𝒓𝒆 𝒘𝒂𝒓𝒏𝒊𝒏𝒈 𝒂𝒏𝒅 𝑵𝑬𝑿𝑶𝑹𝑨 𝒘𝒊𝒍𝒍 𝒓𝒆𝒎𝒐𝒗𝒆 𝒚𝒐𝒖.*",
   "admin.warn_usage": "❌ *𝑹𝒆𝒑𝒍𝒚 𝒕𝒐 𝒐𝒓 𝒎𝒆𝒏𝒕𝒊𝒐𝒏 𝒂 𝒖𝒔𝒆𝒓 𝒕𝒐 𝒘𝒂𝒓𝒏.*\n\n𝑬𝑿𝑨𝑴𝑷𝑳𝑬:\n.warn @user",
   "admin.warnings_count": "*𝑾𝑨𝑹𝑵𝑰𝑵𝑮𝑺:*",
-  "admin.warnings_title": "📋 *𝑾𝑨𝑹𝑵𝑰𝑵𝑮 𝑺𝑻𝑨𝑻𝑼𝑺*",
-  "admin.warnings_usage": "❌ *𝑹𝒆𝒑𝒍𝒚 𝒕𝒐 𝒐𝒓 𝒎𝒆𝒏𝒕𝒊𝒐𝒏 𝒂 𝒖𝒔𝒆𝒓 𝒕𝒐 𝒗𝒊𝒆𝒘 𝒘𝒂𝒓𝒏𝒊𝒏𝒈𝒔.*\n\n𝑬𝑿𝑨𝑴𝑷𝑳𝑬:\n.warnings @user",
   "admin.warnings_user": "*𝑼𝑺𝑬𝑹:*",
   "admin.warnlimit_over": "⚠️ 𝑨𝒍𝒓𝒆𝒂𝒅𝒚 𝒂𝒕 𝒐𝒓 𝒐𝒗𝒆𝒓 𝒕𝒉𝒆 𝒍𝒊𝒎𝒊𝒕 (𝒓𝒆𝒎𝒐𝒗𝒆𝒅 𝒂𝒕 𝒕𝒉𝒆𝒊𝒓 𝒏𝒆𝒙𝒕 𝒘𝒂𝒓𝒏𝒊𝒏𝒈):",
   "admin.warnlimit_set": "✅ 𝑾𝒂𝒓𝒏𝒊𝒏𝒈 𝒍𝒊𝒎𝒊𝒕 𝒔𝒆𝒕 𝒕𝒐 {limit}. 𝑴𝒆𝒎𝒃𝒆𝒓 𝒓𝒆𝒎𝒐𝒗𝒆𝒅 𝒂𝒇𝒕𝒆𝒓 {limit} 𝒘𝒂𝒓𝒏𝒊𝒏𝒈𝒔.",

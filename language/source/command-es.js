@@ -139,7 +139,6 @@ module.exports = {
   "version": "Mostrar la versión de Baileys",
   "vv": "Responde a una foto o video de vista única para recuperarlo (.vv on guarda copias 24 h)",
   "warn": "Advertir a un miembro del grupo",
-  "warnings": "Ver las advertencias de un usuario",
   "warnlimit": "Establecer el máximo de advertencias antes de expulsar a un miembro",
   "warnlist": "Mostrar todos los usuarios advertidos",
   "weather": "Mostrar el clima actual",
