@@ -37,22 +37,17 @@ test("a group can be turned on and off by JID from a private chat", async () => 
 
     await run(G, "on");
     assert.equal(store[G].catchup, true);
-    assert.deepEqual(sent.map(([jid]) => jid), [G, OWNER]); // notice, then confirmation
-    assert.match(sent[1][1], /Family/);
+    assert.deepEqual(sent.map(([jid]) => jid), [OWNER]); // nothing in the group
+    assert.match(sent[0][1], /Family/);
 
     await run(G, "off");
     assert.equal(store[G].catchup, false);
     assert.equal(groups.has(G), false);
 });
 
-test("nothing is recorded for an unknown group or when the notice fails", async () => {
-    for (const overrides of [
-        { groupMetadata: async () => { throw new Error("not found"); } },
-        { sendMessage: async jid => { if (jid === G) throw new Error("admins only"); } }
-    ]) {
-        delete store[G];
-        await setup(overrides).run(G, "on");
-        assert.equal(store[G]?.catchup, undefined);
-        assert.equal(groups.has(G), false);
-    }
+test("nothing is recorded for an unknown group", async () => {
+    delete store[G];
+    await setup({ groupMetadata: async () => { throw new Error("not found"); } }).run(G, "on");
+    assert.equal(store[G]?.catchup, undefined);
+    assert.equal(groups.has(G), false);
 });

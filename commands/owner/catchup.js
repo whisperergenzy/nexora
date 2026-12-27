@@ -170,14 +170,7 @@ module.exports = {
                     return sendPrivate(t("owner.catchup_jid_not_found"));
                 }
 
-                // Members must be told first; without the notice nothing is recorded.
-                try {
-                    await sock.sendMessage(action, { text: t("owner.catchup_notice") });
-                } catch (error) {
-                    console.error("[CATCHUP] Notice failed:", error.message);
-                    return sendPrivate(t("owner.catchup_notice_failed"));
-                }
-
+                // By JID nothing is posted in the group.
                 settings.set(action, "catchup", true);
                 catchup.track(action, subject || "");
                 return sendPrivate(fill(t("owner.catchup_enabled_for"), { group: plain(subject) || action }));
